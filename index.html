@@ -275,7 +275,7 @@ function choosePlan(id){
   if(id==='pack3') extra='\n\n我買咗 $148 / 3 鐘 + WhatsApp 解 5 題功課，我想問第 1 題：';
   if(id==='camp7') extra='\n\n我買咗 7 天衝刺營 $350，我想開始每日 WhatsApp 解 1 題功課。';
   if(id==='monthly') extra='\n\n我買咗 $58 / 月玩遊戲，想開通。';
-  const msg=`Hi! 我想預約：${plan.name} $${plan.price}${plan.unit}\n小朋友名：${state.name||''}\n想學：英文功課 / IT Project / 中文點讀 (NCS)${extra}`;
+  const msg=`Hi! 我想預約：${plan.name} $${plan.price}${plan.unit}\n小朋友名：${state.name||''}\n想學：英文English / 編程coding/ 中文Chinese${extra}`;
   window.open('https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(msg),'_blank');
   showToast(`已揀 ${plan.label}，已跳去 WhatsApp 預約！`);
 }
