@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Phonics Land - 1小時免費試玩</title>
+<title>Phonics Land - 1小時免費試玩 x 3次</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700;800;900&family=Noto+Sans+HK:wght@400;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={theme:{extend:{colors:{'laisee-red':'#E60012','bright-gold':'#FFD700','deep-gold':'#C9A227','cream-card':'#FFFDF5','card-gray':'#666666'},fontFamily:{sans:['Inter','Noto Sans HK','sans-serif'],display:['Fredoka','Inter','Noto Sans HK','sans-serif']}}}}</script>
@@ -26,12 +26,11 @@ main,header,nav{position:relative;z-index:2}
 <body class="cny-bg font-sans antialiased">
 <img src="corner-tl.jpg" class="corner corner-tl" alt=""><img src="corner-tr.jpg" class="corner corner-tr" alt=""><img src="corner-bl.jpg" class="corner corner-bl" alt=""><img src="corner-br.jpg" class="corner corner-br" alt="">
 
-<!-- 過期鎖機畫面 -->
 <div id="expired-screen" class="hidden fixed inset-0 z-[100] bg-[#E60012] flex flex-col items-center justify-center p-6 text-center">
-  <div class="text-7xl">🧧</div><h1 class="font-display font-bold text-3xl mt-4">試玩已到期</h1>
+  <div class="text-7xl">🧧</div><h1 class="font-display font-bold text-3xl mt-4">試玩已用完</h1>
   <p id="expired-msg" class="text-bright-gold/90 text-sm mt-2 leading-relaxed">多謝你試玩！</p>
   <a href="https://wa.me/852你的電話?text=我想報名Phonics Land" class="mt-6 bg-bright-gold text-[#E60012] font-black px-6 py-3.5 rounded-2xl">WhatsApp 報名 →</a>
-  <a href="https://forms.gle/你的GoogleForm" class="mt-3 text-bright-gold text-xs underline">重新登記 1 小時免費試玩</a>
+  <a href="https://forms.gle/你的GoogleForm" class="mt-3 text-bright-gold text-xs underline">重新登記試玩</a>
 </div>
 
 <header class="max-w-md mx-auto pt-4 px-4 flex justify-between items-center">
@@ -40,12 +39,11 @@ main,header,nav{position:relative;z-index:2}
 </header>
 
 <main class="max-w-md mx-auto px-4 pt-1 pb-32">
-<!-- HOME -->
 <section id="tab-home" class="tab-section animate-view space-y-4">
   <div class="text-center pt-1">
     <img src="laisee-transparent.png" class="w-56 mx-auto -mb-2" alt="Phonics Land">
     <h1 class="gold-hero font-display font-bold text-5xl">Phonics Land</h1>
-    <p class="text-bright-gold/90 text-xs font-semibold mt-1">✨ 英文 / IT / 中文點讀 • 支援非華語學生 (NCS) • 1小時免費試玩 ✨</p>
+    <p class="text-bright-gold/90 text-xs font-semibold mt-1">✨ 英文 / IT / 中文點讀 • 支援非華語學生 (NCS) • 1小時免費試玩 x 3次 ✨</p>
     <div id="trial-banner" class="mt-2 inline-block bg-black/20 border border-bright-gold/40 text-bright-gold text-xs font-bold px-3 py-1.5 rounded-full">載入中...</div>
   </div>
   <div class="gold-box rounded-full px-4 py-2.5 flex justify-between items-center">
@@ -55,9 +53,8 @@ main,header,nav{position:relative;z-index:2}
   <h2 class="gold-hero font-display font-bold text-2xl">Games for You 🎆</h2>
   <div class="grid grid-cols-2 gap-3.5">
     <button onclick="openPlayGame()" class="card p-4 text-center"><span class="text-4xl">🐻</span><div class="text-deep-gold font-display font-bold mt-2">Letter Adventure</div><div class="text-card-gray text-[11px]">真係玩到 • 即時發音</div><div class="mt-2 bg-amber-100 text-deep-gold text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-block">玩 1 次 +<span class="earn-pts">100</span> pts</div></button>
-    <button onclick="switchTab('pricing')" class="card p-4 text-center"><span class="text-4xl">👑</span><div class="text-deep-gold font-display font-bold mt-2">解鎖全部 8 款</div><div class="text-card-gray text-[11px]">加入會員即開</div><div class="mt-2 bg-laisee-red text-bright-gold text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-block">1 小時免費 →</div></button>
+    <button onclick="switchTab('pricing')" class="card p-4 text-center"><span class="text-4xl">👑</span><div class="text-deep-gold font-display font-bold mt-2">解鎖全部 8 款</div><div class="text-card-gray text-[11px]">加入會員即開</div><div class="mt-2 bg-laisee-red text-bright-gold text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-block">免費試玩 x 3次 →</div></button>
   </div>
-  <!-- 真係玩到嘅遊戲 -->
   <div id="play-game" class="card p-5 text-center space-y-3 hidden">
     <h3 class="text-deep-gold font-display font-bold text-xl">🔊 聽音揀啱個字母</h3>
     <p class="text-card-gray text-xs">㩒 ▶ 聽發音，揀啱個字母即加分！</p>
@@ -70,19 +67,15 @@ main,header,nav{position:relative;z-index:2}
   <div class="card p-4"><h3 class="text-deep-gold font-bold text-sm">📅 7 天衝刺營每日功課 (第 <span id="camp-day">1</span> 日)</h3><p id="camp-task" class="text-card-gray text-xs mt-1 leading-relaxed">今日：A - Apple，拍 10 秒片 WhatsApp 俾我，我幫你改發音！</p></div>
 </section>
 
-<!-- GAMES -->
 <section id="tab-games" class="tab-section hidden animate-view space-y-4">
   <h1 class="gold-hero font-display font-bold text-4xl text-center">Games for You</h1>
   <p class="text-center text-bright-gold/90 text-xs">第 1 款免費玩，其餘 7 款加入會員即開</p>
   <div id="all-games" class="grid grid-cols-2 gap-3.5"></div>
 </section>
 
-<!-- REWARDS -->
 <section id="tab-rewards" class="tab-section hidden animate-view space-y-4">
   <h1 class="gold-hero font-display font-bold text-4xl text-center">Rewards</h1>
   <div class="gold-box rounded-3xl p-4"><div id="rewards-points" class="font-display font-bold text-3xl text-[#3E1600]">0 points</div><div class="mt-3 bg-[#FFFDF5]/80 rounded-full h-3.5 p-0.5 overflow-hidden"><div id="rewards-bar" class="gold-bar h-full rounded-full" style="width:0%"></div></div><p id="rewards-hint" class="text-[#5C2800] text-[11px] font-bold mt-2 text-center"></p></div>
-
-  <!-- 5000分 終極獎賞 -->
   <div class="card p-5 !border-2 !border-[#E60012] space-y-2">
     <div class="text-[#E60012] text-xs font-black">💬 終極獎賞</div>
     <h2 class="text-deep-gold font-display font-bold text-xl leading-tight">儲夠 5000 分，送 WhatsApp 問功課 1 題</h2>
@@ -94,70 +87,66 @@ main,header,nav{position:relative;z-index:2}
     </div>
     <p class="text-[11px] text-card-gray text-center">*每人每星期限換 1 次，每次只限 1 題。中文點讀會附粵語拼音 + 語音示範。唔包做晒成份功課 / Project。</p>
   </div>
-
   <div id="rewards-grid" class="grid grid-cols-2 gap-3.5"></div>
 </section>
 
-<!-- PRICING - v7.1 最終版 -->
+<!-- PRICING - v7.3 最終版 -->
 <section id="tab-pricing" class="tab-section hidden animate-view space-y-4">
-  <div class="text-center"><h1 class="gold-hero font-display font-bold text-4xl">會員計劃</h1><p class="text-bright-gold/90 text-xs mt-1">1 小時免費試玩 • 啱先再買 • 支援 NCS</p><div class="mt-2 inline-block bg-black/25 border border-bright-gold/50 text-bright-gold text-xs font-bold px-3 py-1.5 rounded-full">🔥 限時：7 日衝刺營只收 20 個名額</div></div>
+  <div class="text-center"><h1 class="gold-hero font-display font-bold text-4xl">會員計劃</h1><p class="text-bright-gold/90 text-xs mt-1">1 小時免費試玩 x 3 次 • 啱先再買 • 支援 NCS</p><div class="mt-2 inline-block bg-black/25 border border-bright-gold/50 text-bright-gold text-xs font-bold px-3 py-1.5 rounded-full">🔥 限時：7 日衝刺營只收 20 個名額</div></div>
 
-  <!-- 1. 1小時免費試玩 -->
   <div class="card p-5 text-center space-y-3 border-2 border-deep-gold relative">
     <span class="absolute -top-2 left-1/2 -translate-x-1/2 bg-laisee-red text-bright-gold text-xs font-black px-3 py-1 rounded-full">🔥 最多人揀</span>
     <h2 class="text-deep-gold font-display font-bold text-2xl mt-1">1 小時免費試玩</h2>
-    <p class="text-card-gray text-xs">試玩 1 小時，試下老師點教 + 玩遊戲</p>
-    <div class="text-deep-gold"><span class="text-5xl font-black">$0</span><span class="font-bold"> / 1 小時</span></div>
-    <ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 試玩 1 款遊戲 + 1 次點讀</li><li>✅ 英文 / IT / 中文點讀都試到</li><li>✅ 唔使俾錢，啱先再買</li></ul>
-    <button onclick="choosePlan('trial')" class="w-full bg-laisee-red text-bright-gold font-black py-3.5 rounded-2xl">預約免費試玩 →</button>
+    <p class="text-card-gray text-xs">可試玩 3 次，每次 1 小時，試到啱為止</p>
+    <div class="text-deep-gold"><span class="text-5xl font-black">$0</span><span class="font-bold"> / 1 小時 x 3次</span></div>
+    <p id="trial-left-text" class="text-deep-gold text-xs font-bold">你仲有 3 次免費試玩</p>
+    <ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 試玩 1 款遊戲 + 1 次點讀</li><li>✅ 英文 / IT / 中文點讀都試到</li><li>✅ 唔使俾錢，試 3 次都得</li></ul>
+    <button id="trial-btn" onclick="choosePlan('trial')" class="w-full bg-laisee-red text-bright-gold font-black py-3.5 rounded-2xl">預約免費試玩 →</button>
   </div>
 
-  <!-- 2. $58 / 1鐘 -->
   <div class="card p-5 space-y-3">
     <h2 class="text-deep-gold font-display font-bold text-xl">🎮 玩遊戲</h2>
-    <p class="text-card-gray text-xs">單次玩遊戲，唔想綁死</p>
-    <div class="text-deep-gold"><span class="text-4xl font-black">$58</span><span class="font-bold"> / 1 鐘</span></div>
-    <ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 玩遊戲 1 鐘</li><li>✅ 英文 / IT / 中文點讀 (支援 NCS)</li></ul>
-    <button onclick="choosePlan('single')" class="w-full bg-amber-100 text-deep-gold font-black py-3.5 rounded-2xl">預約 $58 / 1 鐘 →</button>
+    <p class="text-card-gray text-xs">月費自己玩，最平入門</p>
+    <div class="text-deep-gold"><span class="text-4xl font-black">$58</span><span class="font-bold"> / 月</span><span class="text-card-gray text-xs ml-1">每日 $1.9</span></div>
+    <ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 8 款遊戲全開，任玩 1 個月</li><li>✅ 英文 / IT / 中文點讀 (支援 NCS)</li><li>❌ 唔包 WhatsApp 解功課</li></ul>
+    <button onclick="choosePlan('monthly')" class="w-full bg-amber-100 text-deep-gold font-black py-3.5 rounded-2xl">買 $58 / 月 →</button>
   </div>
 
-  <!-- 3. $148 / 3鐘 -->
   <div class="card p-5 space-y-3 relative overflow-hidden">
-    <span class="absolute top-3 right-3 bg-amber-100 text-deep-gold text-[10px] font-black px-2 py-1 rounded-full">最抵 • 平均 $49.3 / 鐘</span>
-    <h2 class="text-deep-gold font-display font-bold text-xl">🔥 遊戲 3 鐘套票</h2>
-    <p class="text-card-gray text-xs">買 3 鐘，平過單次，最多家長揀呢個</p>
-    <div class="text-deep-gold"><span class="text-4xl font-black">$148</span><span class="font-bold"> / 3 鐘</span><span class="text-card-gray text-xs ml-1 line-through">$174</span></div>
-    <ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 遊戲 3 鐘，平均 $49.3 / 鐘</li><li>✅ 英文 / IT / 中文點讀，支援 NCS</li><li>✅ 分開 3 次用都得</li></ul>
-    <button onclick="choosePlan('pack3')" class="w-full bg-laisee-red text-bright-gold font-black py-3.5 rounded-2xl">買 3 鐘套票 $148 →</button>
+    <span class="absolute top-3 right-3 bg-amber-100 text-deep-gold text-[10px] font-black px-2 py-1 rounded-full">包老師 • 平均 $49.3 / 鐘</span>
+    <h2 class="text-deep-gold font-display font-bold text-xl">🔥 遊戲 + 老師 3 鐘</h2>
+    <p class="text-card-gray text-xs">想有老師跟功課，揀呢個</p>
+    <div class="text-deep-gold"><span class="text-4xl font-black">$148</span><span class="font-bold"> / 3 鐘</span></div>
+    <ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 遊戲 3 鐘，平均 $49.3 / 鐘</li><li>✅ 英文 / IT / 中文點讀，支援 NCS</li><li>✅ <b>包 WhatsApp 解 5 題功課</b>，用完即止</li><li>✅ 功課可分開幾日問，唔使一次問晒</li></ul>
+    <button onclick="choosePlan('pack3')" class="w-full bg-laisee-red text-bright-gold font-black py-3.5 rounded-2xl">買 $148 / 3 鐘 + 5 題 →</button>
+    <p class="text-[11px] text-card-gray text-center">5 題功課：英文 / IT / 中文點讀，三選一，每次只限 1 題</p>
   </div>
 
-  <!-- 4. $350 / 7天 -->
   <div class="card p-5 space-y-3 relative overflow-hidden">
     <span class="absolute top-3 right-3 bg-laisee-red text-bright-gold text-[10px] font-black px-2 py-1 rounded-full">限時 7 日</span>
     <h2 class="text-deep-gold font-display font-bold text-xl">👑 7 天衝刺營</h2>
     <p class="text-card-gray text-xs">唔係淨係玩 Game，有老師跟足 7 日</p>
     <div class="text-deep-gold"><span class="text-4xl font-black">$350</span><span class="font-bold"> / 7 天</span><span class="text-card-gray text-xs ml-1">每日 $50</span></div>
-    <ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 8 款遊戲全開</li><li>✅ 每日 WhatsApp 解 1 題功課</li><li>✅ 英文 / IT / 中文點讀，三選一，支援 NCS</li><li>✅ 家長拍片，我親自聽 + 改發音</li><li>✅ 7 日後送你 1 張進度報告</li></ul>
+    <ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 8 款遊戲全開</li><li>✅ <b>每日 WhatsApp 解 1 題功課</b>，連續 7 日 = 總共 7 題</li><li>✅ 英文 / IT / 中文點讀，三選一，支援 NCS</li><li>✅ 家長拍片，我親自聽 + 改發音</li><li>✅ 7 日後送你 1 張進度報告</li></ul>
     <button onclick="choosePlan('camp7')" class="w-full bg-laisee-red text-bright-gold font-black py-3.5 rounded-2xl">報名 7 天衝刺營 $350 →</button>
     <p class="text-[11px] text-card-gray text-center">適合：想 7 日內見到進步嘅家長</p>
   </div>
 
   <div class="card p-4 space-y-2"><h3 class="text-deep-gold font-bold text-sm">點續期？</h3><p class="text-card-gray text-xs leading-relaxed">1. 到期前 1 日，我哋 WhatsApp 提醒你<br>2. 你覆「續」+ FPS / PayMe，截圖俾我哋<br>3. 我哋即刻俾你一條新嘅 Link，啲分唔會唔見</p></div>
-  <p class="text-center text-bright-gold/80 text-[11px] leading-relaxed">私隱：只用你提供嘅 WhatsApp 聯絡你續期，唔會將資料俾第三者。<br>每日 WhatsApp 解 1 題：每日只限 1 題，唔包做晒成份功課 / Project，中文點讀會附粵語拼音 + 語音示範。</p>
+  <p class="text-center text-bright-gold/80 text-[11px] leading-relaxed">私隱：只用你提供嘅 WhatsApp 聯絡你續期，唔會將資料俾第三者。<br>WhatsApp 解功課：每次只限 1 題，唔包做晒成份功課 / Project，中文點讀會附粵語拼音 + 語音示範。</p>
 </section>
 
-<!-- PROFILE -->
 <section id="tab-profile" class="tab-section hidden animate-view space-y-4">
   <div class="flex justify-between items-center"><button onclick="switchTab('home')" class="text-bright-gold font-black text-2xl px-2">←</button><h1 class="gold-hero font-display font-bold text-3xl">Profile</h1><span class="w-9"></span></div>
   <div class="card p-5 space-y-4">
-    <div class="text-center"><div class="w-24 h-24 mx-auto rounded-3xl bg-amber-50 border-2 border-deep-gold/40 flex items-center justify-center text-6xl">🧸</div><h2 id="profile-name" class="text-deep-gold font-display font-bold text-2xl mt-2">訪客</h2><p id="profile-exp" class="text-card-gray text-xs mt-0.5">未開始試玩</p><p id="profile-plan" class="text-deep-gold text-xs font-bold mt-1"></p></div>
+    <div class="text-center"><div class="w-24 h-24 mx-auto rounded-3xl bg-amber-50 border-2 border-deep-gold/40 flex items-center justify-center text-6xl">🧸</div><h2 id="profile-name" class="text-deep-gold font-display font-bold text-2xl mt-2">訪客</h2><p id="profile-exp" class="text-card-gray text-xs mt-0.5">未開始試玩</p><p id="profile-plan" class="text-deep-gold text-xs font-bold mt-1"></p><p id="profile-homework" class="text-deep-gold text-xs font-bold mt-1"></p></div>
     <div class="bg-[#FFF9E6] border border-deep-gold/25 rounded-2xl p-3.5 space-y-2"><h3 class="text-deep-gold font-extrabold text-sm">📊 實時積分明細（已保存，Refresh 唔會唔見）</h3><div id="ledger" class="space-y-1.5 max-h-40 overflow-y-auto"></div></div>
     <div class="space-y-2">
       <input id="input-name" placeholder="小朋友名 / 暱稱，例如：小明" class="w-full p-3 rounded-xl border border-deep-gold/30 text-deep-gold text-sm outline-none">
       <button onclick="saveProfile()" class="w-full bg-amber-100 text-deep-gold font-black py-3 rounded-xl text-sm">儲存小朋友名</button>
     </div>
     <button onclick="toggleVip()" class="w-full gold-box py-3.5 rounded-2xl font-display font-bold text-[#4A1E00]">👑 <span class="vip-text-2">VIP 2x 已開</span></button>
-    <button onclick="choosePlan('trial')" class="w-full bg-laisee-red text-bright-gold font-black text-sm py-3 rounded-xl">填 Google Form 登記 1 小時免費試玩</button>
+    <button onclick="choosePlan('trial')" class="w-full bg-laisee-red text-bright-gold font-black text-sm py-3 rounded-xl">填 Google Form 登記 1 小時免費試玩 x 3次</button>
   </div>
 </section>
 </main>
@@ -176,16 +165,48 @@ main,header,nav{position:relative;z-index:2}
 const SHARE_URL='https://mayng0702.github.io/chinese_new_year_v6';
 const WHATSAPP_NUMBER='852你的電話';
 const RULES={baseGame:50,baseShare:150,vip:2,standard:1,dailyShare:20};
+const MAX_TRIAL=3;
 
-// ===== v7.1 PLANS - 最終版 =====
+// ===== v7.3 PLANS - 最終版 =====
 const PLANS=[
-  {id:'trial',name:'1 小時免費試玩',price:0,unit:'/ 1 小時',label:'1 小時免費試玩',desc:'免費試玩 1 小時',tag:'免費',days:0},
-  {id:'single',name:'玩遊戲',price:58,unit:'/ 1 鐘',label:'玩遊戲 $58 / 1 鐘',desc:'單次玩遊戲 1 鐘',tag:'',days:0},
-  {id:'pack3',name:'遊戲 3 鐘套票',price:148,unit:'/ 3 鐘',label:'遊戲 3 鐘套票 $148',desc:'買 3 鐘，平均 $49.3 / 鐘',tag:'最抵',days:0},
-  {id:'camp7',name:'7 天衝刺營',price:350,unit:'/ 7 天',label:'7 天衝刺營 $350',desc:'遊戲全開 + 每日 WhatsApp 解 1 題功課',tag:'最抵',days:7},
+  {id:'trial',name:'1 小時免費試玩',price:0,unit:'/ 1 小時 x 3次',label:'1 小時免費試玩 x 3次',desc:'免費試玩 1 小時，可試 3 次',tag:'免費',days:0},
+  {id:'monthly',name:'玩遊戲',price:58,unit:'/ 月',label:'玩遊戲 $58 / 月',desc:'月費自己玩，8 款遊戲全開',tag:'',days:30},
+  {id:'pack3',name:'遊戲 + 老師 3 鐘',price:148,unit:'/ 3 鐘 + 5 題',label:'遊戲 3 鐘 + WhatsApp 解 5 題 $148',desc:'遊戲 3 鐘 + WhatsApp 解 5 題功課',tag:'包老師',days:0,homework:5},
+  {id:'camp7',name:'7 天衝刺營',price:350,unit:'/ 7 天',label:'7 天衝刺營 $350',desc:'遊戲全開 + 每日 WhatsApp 解 1 題功課',tag:'最抵',days:7,homework:7},
 ];
 const PLANS_BY_ID=Object.fromEntries(PLANS.map(p=>[p.id,p]));
 function getPlan(id){return PLANS_BY_ID[id]||PLANS[0];}
+
+function getTrialCount(){return Number(localStorage.getItem('trial_count')||0)}
+function getTrialStart(){return Number(localStorage.getItem('trial_start')||0)}
+function getTrialLeft(){return Math.max(0,MAX_TRIAL-getTrialCount())}
+function trialText(){
+  if(state.level==='paid' && state.exp){
+    const days=Math.ceil((state.exp-Date.now())/(24*60*60*1000));
+    return `👑 ${state.ref} • ${PLANS_BY_ID[state.plan]?.label||'會員'} • 仲有 ${days} 日`;
+  }
+  const count=getTrialCount(); const start=getTrialStart();
+  if(count>=MAX_TRIAL) return '🎁 3 次免費試玩已用完，請報名';
+  if(start){
+    const end=start+60*60*1000; const leftMin=Math.ceil((end-Date.now())/60000);
+    if(leftMin>0) return `🎁 第 ${count} 次免費試玩仲有 ${leftMin} 分鐘 • 仲有 ${MAX_TRIAL-count} 次`;
+    return `🎁 第 ${count} 次試玩已完 • 仲有 ${MAX_TRIAL-count} 次免費試玩`;
+  }
+  return `🎁 1 小時免費試玩 x 3 次 • 仲有 ${MAX_TRIAL-count} 次`;
+}
+function startOneTrial(){
+  const count=getTrialCount();
+  if(count>=MAX_TRIAL){showToast('3 次免費試玩已用完，請報名 $58 / 月！');switchTab('pricing');return false;}
+  const start=getTrialStart();
+  const expired=!start || (Date.now()-start>=60*60*1000);
+  if(expired){
+    localStorage.setItem('trial_count',count+1);
+    localStorage.setItem('trial_start',Date.now());
+    showToast(`已開始第 ${count+1} 次免費試玩 (1 小時)，仲有 ${MAX_TRIAL-(count+1)} 次！`);
+  }
+  renderAll();
+  return true;
+}
 
 const GAMES=[
 {id:'letter',name:'Letter Adventure',emoji:'🐻',desc:'真係玩到：聽音揀字母'},
@@ -200,17 +221,15 @@ const GAMES=[
 const REWARDS=[{id:'sticker',name:'Sticker',emoji:'🌟',cost:100,desc:'限定貼紙'},{id:'frame',name:'Gold Frame',emoji:'🖼️',cost:300,desc:'黃金頭像框'},{id:'hidden',name:'Hidden Game',emoji:'🕹️',cost:500,desc:'隱藏遊戲'},{id:'pack',name:'Sticker Pack',emoji:'📦',cost:1000,desc:'全套12款貼紙'}];
 const CAMP=['A - Apple','B - Ball','C - Cat','D - Dog','E - Egg','F - Fish','G - Grapes'];
 
-// ===== 1. localStorage 積分 =====
 function loadNum(k){return Number(localStorage.getItem(k)||0)}
 function loadLedger(){try{return JSON.parse(localStorage.getItem('phonics_ledger')||'[]')}catch(e){return[]}}
-let state={isVip:localStorage.getItem('phonics_vip')!=='0',points:loadNum('phonics_points'),ledger:loadLedger(),shareToday:loadNum('phonics_share_'+new Date().toDateString()),ref:'訪客',exp:0,level:'free',plan:'trial',name:localStorage.getItem('phonics_name')||'',vipUntil:Number(localStorage.getItem('phonics_vipUntil')||0)};
-function saveAll(){localStorage.setItem('phonics_points',state.points);localStorage.setItem('phonics_ledger',JSON.stringify(state.ledger));localStorage.setItem('phonics_vip',state.isVip?'1':'0');localStorage.setItem('phonics_share_'+new Date().toDateString(),state.shareToday);localStorage.setItem('phonics_name',state.name||'');localStorage.setItem('phonics_vipUntil',state.vipUntil||0)}
+let state={isVip:localStorage.getItem('phonics_vip')!=='0',points:loadNum('phonics_points'),ledger:loadLedger(),shareToday:loadNum('phonics_share_'+new Date().toDateString()),ref:'訪客',exp:0,level:'free',plan:'trial',name:localStorage.getItem('phonics_name')||'',vipUntil:Number(localStorage.getItem('phonics_vipUntil')||0),homeworkLeft:Number(localStorage.getItem('phonics_homeworkLeft')||0)};
+function saveAll(){localStorage.setItem('phonics_points',state.points);localStorage.setItem('phonics_ledger',JSON.stringify(state.ledger));localStorage.setItem('phonics_vip',state.isVip?'1':'0');localStorage.setItem('phonics_share_'+new Date().toDateString(),state.shareToday);localStorage.setItem('phonics_name',state.name||'');localStorage.setItem('phonics_vipUntil',state.vipUntil||0);localStorage.setItem('phonics_homeworkLeft',state.homeworkLeft||0)}
 function addPoints(title,pts){let final=pts;if(Date.now()<state.vipUntil)final=pts*2;state.points+=final;state.ledger.unshift({title:title+(final!==pts?' (衝刺營 x2)':''),points:final,time:new Date().toTimeString().slice(0,5)});saveAll();renderAll();return final}
 function mult(){return state.isVip?RULES.vip:RULES.standard}
 function gamePts(){return RULES.baseGame*mult()}
 function sharePts(){return RULES.baseShare*mult()}
 
-// ===== 2. ref + 限時驗證 =====
 function checkAccess(){
   const p=new URLSearchParams(location.search);
   const ref=p.get('ref'); const exp=Number(p.get('exp')||0);
@@ -219,7 +238,6 @@ function checkAccess(){
   if(ref){
     state.ref=decodeURIComponent(ref); state.exp=exp;
     localStorage.setItem('phonics_ref',state.ref); localStorage.setItem('phonics_exp',exp);
-    if(!localStorage.getItem('trial_start')) localStorage.setItem('trial_start',Date.now());
   } else {
     state.ref=localStorage.getItem('phonics_ref')||'訪客';
     state.exp=Number(localStorage.getItem('phonics_exp')||0);
@@ -232,37 +250,47 @@ function checkAccess(){
   state.level=ref||state.exp?'paid':'free';
   return true;
 }
-function trialText(){
-  const start=Number(localStorage.getItem('trial_start')||0);
-  if(state.level==='paid' && state.exp){
-    const days=Math.ceil((state.exp-Date.now())/(24*60*60*1000));
-    return `👑 ${state.ref} • ${PLANS_BY_ID[state.plan]?.label||'會員'} • 仲有 ${days} 日`;
-  }
-  if(start){
-    const end=start+60*60*1000; const leftMin=Math.ceil((end-Date.now())/60000);
-    if(leftMin<=0) return '試玩已到期，請報名';
-    return `🎁 1 小時免費試玩仲有 ${leftMin} 分鐘`;
-  }
-  return '🎁 1 小時免費試玩 • 啱先再買 • 隨時停';
-}
 
-// ===== 2b. 選擇計劃 =====
 function choosePlan(id){
   const plan=getPlan(id);localStorage.setItem('chosen_plan',id);localStorage.setItem('chosen_plan_label',plan.label);state.plan=id;
-  if(id==='trial' && !localStorage.getItem('trial_start')) localStorage.setItem('trial_start',Date.now());
-  if(id==='camp7'){ state.vipUntil=Date.now()+7*24*60*60*1000; saveAll(); renderAll(); }
-  const msg=`Hi! 我想預約：${plan.name} $${plan.price}${plan.unit}\n小朋友名：${state.name||''}\n想學：英文功課 / IT Project / 中文點讀 (NCS)`;
+  if(id==='trial'){
+    if(!startOneTrial()) return;
+  }
+  if(id==='monthly'){
+    state.exp=Date.now()+30*24*60*60*1000; localStorage.setItem('phonics_exp',state.exp);
+  }
+  if(id==='pack3'){
+    state.homeworkLeft=(state.homeworkLeft||0)+5;
+    saveAll(); renderAll();
+    showToast('已加 5 題 WhatsApp 解功課！仲有 '+state.homeworkLeft+' 題');
+  }
+  if(id==='camp7'){
+    state.vipUntil=Date.now()+7*24*60*60*1000;
+    state.homeworkLeft=(state.homeworkLeft||0)+7;
+    state.exp=Date.now()+7*24*60*60*1000; localStorage.setItem('phonics_exp',state.exp);
+    saveAll(); renderAll();
+    showToast('已開通 7 天衝刺營！每日 WhatsApp 解 1 題，總共 7 題！');
+  }
+  let extra='';
+  if(id==='pack3') extra='\n\n我買咗 $148 / 3 鐘 + WhatsApp 解 5 題功課，我想問第 1 題：';
+  if(id==='camp7') extra='\n\n我買咗 7 天衝刺營 $350，我想開始每日 WhatsApp 解 1 題功課。';
+  if(id==='monthly') extra='\n\n我買咗 $58 / 月玩遊戲，想開通。';
+  const msg=`Hi! 我想預約：${plan.name} $${plan.price}${plan.unit}\n小朋友名：${state.name||''}\n想學：英文功課 / IT Project / 中文點讀 (NCS)${extra}`;
   window.open('https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(msg),'_blank');
   showToast(`已揀 ${plan.label}，已跳去 WhatsApp 預約！`);
 }
 function startTrial(){ choosePlan('trial'); }
 
-// ===== 3. 真係玩到嘅 Game =====
 const WORDS=[{w:'Apple',e:'🍎',letter:'A',opts:['A','B','C']},{w:'Ball',e:'⚽',letter:'B',opts:['A','B','D']},{w:'Cat',e:'🐱',letter:'C',opts:['C','K','S']},{w:'Dog',e:'🐶',letter:'D',opts:'D,G,B'.split(',')}];
 let curWord=WORDS[0];
 function openPlayGame(){
-  if(state.level!=='paid' && !localStorage.getItem('trial_start')){
+  if(state.level!=='paid' && getTrialCount()===0){
     showToast('請先按「免費試玩 1 小時」登記，即可免費玩！'); switchTab('pricing'); return;
+  }
+  if(state.level!=='paid'){
+    const start=getTrialStart();
+    if(Date.now()-start>=60*60*1000 && getTrialLeft()>0){ startOneTrial(); }
+    else if(getTrialLeft()<=0 && Date.now()-start>=60*60*1000){ showToast('3 次免費試玩已用完，請報名 $58 / 月！'); switchTab('pricing'); return; }
   }
   document.getElementById('play-game').classList.remove('hidden');
   nextWord(); document.getElementById('play-game').scrollIntoView({behavior:'smooth'});
@@ -274,16 +302,14 @@ function checkLetter(o){
   else{document.getElementById('game-feedback').textContent='再試下啦，你得嘅！💪'}
 }
 
-// ===== 4. 其他 =====
 function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.add('hidden'),2800)}
 function switchTab(n){document.querySelectorAll('.tab-section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));document.querySelectorAll('.nav-btn').forEach(b=>{const a=b.dataset.tab===n;b.classList.toggle('text-deep-gold',a);b.classList.toggle('text-card-gray',!a)});window.scrollTo({top:0,behavior:'smooth'});renderAll();}
 function toggleVip(){state.isVip=!state.isVip;saveAll();renderAll();showToast(state.isVip?'👑 VIP 2x 已開':'已轉標準 1x')}
 async function shareToFriends(){
   if(state.shareToday>=RULES.dailyShare){showToast('今日分享已到上限');return}
-  try{if(navigator.share) await navigator.share({title:'Phonics Land',text:'🧧 一齊嚟 Phonics Land 1 小時免費試玩！英文 / IT / 中文點讀，支援 NCS！',url:SHARE_URL})}catch(e){if(e.name==='AbortError')return; window.open('https://wa.me/?text='+encodeURIComponent('🧧 一齊嚟 Phonics Land 1 小時免費試玩！ '+SHARE_URL),'_blank')}
+  try{if(navigator.share) await navigator.share({title:'Phonics Land',text:'🧧 一齊嚟 Phonics Land 1 小時免費試玩 x 3次！英文 / IT / 中文點讀，支援 NCS！',url:SHARE_URL})}catch(e){if(e.name==='AbortError')return; window.open('https://wa.me/?text='+encodeURIComponent('🧧 一齊嚟 Phonics Land 1 小時免費試玩 x 3次！ '+SHARE_URL),'_blank')}
   state.shareToday++; const pts=addPoints('分享給朋友',sharePts()); showToast(`🧧 分享成功 +${pts} points！仲差 ${Math.max(0,5000-state.points)} 分換問功課！`);
 }
-// ===== 5000分換問功課 =====
 function redeemAsk(){
   if(state.points<5000){showToast(`仲差 ${5000-state.points} 分，先去分享 / 玩遊戲儲分！`);return;}
   const last=Number(localStorage.getItem('last_ask_redeem')||0);
@@ -304,26 +330,24 @@ function renderAll(){
   document.getElementById('profile-name').textContent=state.name||state.ref;
   document.getElementById('profile-exp').textContent=state.exp?('會員到期：'+new Date(state.exp).toLocaleDateString()):trialText();
   const pp=document.getElementById('profile-plan');if(pp)pp.textContent=state.plan?('已揀：'+(PLANS_BY_ID[state.plan]?.label||'')):'';
+  const ph=document.getElementById('profile-homework');if(ph)ph.textContent=state.homeworkLeft>0?(`💬 仲有 ${state.homeworkLeft} 題 WhatsApp 解功課`):'';
   document.getElementById('trial-banner').textContent=trialText();
+  const tlt=document.getElementById('trial-left-text');if(tlt)tlt.textContent=getTrialLeft()>0?`你仲有 ${getTrialLeft()} 次免費試玩`:'3 次免費試玩已用完，請報名';
+  const tb=document.getElementById('trial-btn');if(tb){tb.textContent=getTrialLeft()>0?'預約免費試玩 →':'試玩已用完，報名 $58 / 月 →';tb.onclick=()=>{if(getTrialLeft()>0)choosePlan('trial');else choosePlan('monthly');};}
   document.querySelectorAll('.earn-pts').forEach(e=>e.textContent=gamePts());
   document.querySelectorAll('.share-pts').forEach(e=>e.textContent=sharePts());
-  // 5000分進度
   const pct=Math.min(100,Math.round(state.points/5000*100));
   document.getElementById('rewards-bar').style.width=pct+'%';
   document.getElementById('rewards-hint').textContent=state.points>=5000?'🎉 已儲夠 5000 分，可以換問功課 1 題！':`儲夠 5000 分換問功課，仲差 ${5000-state.points} 分`;
   document.getElementById('ask-progress').textContent=state.points+' / 5000 分';
   document.getElementById('ask-need').textContent=Math.max(0,5000-state.points);
   const rb=document.getElementById('redeem-btn');if(rb){rb.textContent=state.points>=5000?'換 1 題 →':`仲差 ${5000-state.points} 分`;rb.style.opacity=state.points>=5000?'1':'0.6';}
-  // 衝刺營日數
   const start=Number(localStorage.getItem('trial_start')||Date.now());
   const day=Math.max(1,Math.min(7,Math.floor((Date.now()-start)/(24*60*60*1000))+1));
   const cd=document.getElementById('camp-day');if(cd)cd.textContent=day;
   const ct=document.getElementById('camp-task');if(ct)ct.textContent='今日：'+CAMP[(day-1)%CAMP.length]+'，拍 10 秒片 WhatsApp 俾我，我幫你改發音！';
-  // rewards
   const rg=document.getElementById('rewards-grid'); rg.innerHTML=''; REWARDS.forEach(r=>{const can=state.points>=r.cost;const d=document.createElement('div');d.className='card p-4 text-center';d.innerHTML=`<span class="text-4xl">${r.emoji}</span><h3 class="text-deep-gold font-display font-bold mt-2">${r.name}</h3><p class="text-card-gray text-[11px]">${r.desc}</p><div class="text-deep-gold font-extrabold text-xs mt-2">🪙 ${r.cost} points</div><button onclick="redeem('${r.id}')" class="mt-2 w-full py-2 rounded-xl font-black text-xs ${can?'bg-laisee-red text-bright-gold':'bg-amber-100 text-card-gray'}">${can?'立即兌換':'積分不足'}</button>`;rg.appendChild(d)});
-  // games
   const ag=document.getElementById('all-games'); ag.innerHTML=''; GAMES.forEach((g,i)=>{const b=document.createElement('button');b.className='card p-4 text-center';b.onclick=()=>{if(i===0)openPlayGame();else{showToast('呢款要加入會員先玩到，㩒右下 Pricing 試玩 1 小時！');switchTab('pricing')}};b.innerHTML=`<span class="text-4xl">${g.emoji}</span><div class="text-deep-gold font-display font-bold mt-2">${g.name}</div><div class="text-card-gray text-[11px]">${g.desc}</div>`;ag.appendChild(b)});
-  // ledger
   const lg=document.getElementById('ledger'); lg.innerHTML=state.ledger.length?state.ledger.map(r=>`<div class="flex justify-between text-xs bg-[#FFFDF5] border border-deep-gold/15 rounded-xl px-2.5 py-1.5"><span class="text-deep-gold font-bold">${r.title}</span><span class="font-extrabold ${r.points>=0?'text-deep-gold':'text-card-gray'}">${r.points>=0?'+':''}${r.points} pts • ${r.time}</span></div>`).join(''):`<p class="text-card-gray text-xs text-center py-2">未有紀錄，玩一次遊戲即加分！</p>`;
   const inp=document.getElementById('input-name');if(inp&&document.activeElement!==inp)inp.value=state.name||'';
 }
