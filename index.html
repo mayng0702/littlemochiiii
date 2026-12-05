@@ -265,7 +265,7 @@ function callBackend(params){
     window[cb] = function(data){ finish(data); };
     var q = new URLSearchParams(params).toString();
     var s = document.createElement("script"); s.id = "mochi-jsonp-" + cb; s.src = BACKEND_URL + "?" + q + "&callback=" + cb + "&_=" + Date.now();
-    s.onerror = function(){ finish({ ok:false, result:"後端連唔到，請檢查 Apps Script 係咪已重新部署 + 所有人", msg:"後端連唔到，請檢查 Apps Script 係咪已重新部署 + 所有人" }); };
+    s.onerror = function(){ finish({ ok:false, result:"伺服器連唔到", msg:"伺服器連唔到" }); };
     document.body.appendChild(s);
     timer = setTimeout(function(){ finish({ ok:false, result:"後端太慢 / 未回覆，請檢查 Apps Script 係咪已重新部署", msg:"後端太慢 / 未回覆，請檢查 Apps Script 係咪已重新部署" }); }, 20000);
   });
@@ -317,7 +317,7 @@ async function showPendingForPlan(plan, email){
       if(txt2) txt2.textContent = '登記唔到：' + (resText || '請再試一次') + '。請檢查 Email 係咪啱，或者 Apps Script 係咪已重新部署。';
     }
   }catch(e){
-    showToast('後端連唔到，請檢查 Apps Script 係咪已重新部署');
+    showToast('伺服器');
   }
   var msg = 'Hi! 我想買：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已登記，麻煩話我知點付 (FPS / PayMe)，付款後我會截圖俾你哋，麻煩確認後俾我 PAY 碼。\n\n回覆時間：' + REPLY_TIME;
   window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
@@ -351,7 +351,7 @@ async function sendEmailCodeFromSite(where){
     var d = await callBackend({ action:'sendEmailCode', email:email, plan:plan });
     if(d.result==='OK' || d.ok) showToast('✅ 已寄出！去 Email 睇 6 位碼，10 分鐘內有效');
     else showToast(d.result || d.msg || '寄唔到，請再試一次');
-  }catch(e){ showToast('後端連唔到，請檢查 Apps Script 係咪已重新部署'); }
+  }catch(e){ showToast('伺服器連唔到'); }
 }
 async function checkEmailCodeFromSite(where){
   var email = where==='games' ? document.getElementById('games-email-input').value.trim().toLowerCase() : document.getElementById('home-email-input').value.trim().toLowerCase();
