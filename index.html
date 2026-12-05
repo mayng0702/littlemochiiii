@@ -236,7 +236,7 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
 </div>
 <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[110] hidden bg-white text-[#4C1D95] border-2 border-[#8B5CF6] font-extrabold text-xs px-4 py-2.5 rounded-full shadow-2xl max-w-[90vw] text-center"></div>
 <script>
-var BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzSB5mLw-_fCSrtyYiLNfWo4nH60TXIfEq01oMJ5gejJRiJrKoCicMS8YT53zOzM_NhQA/exec';
+var BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyn3R0bzXASxIuHkZQK_JbTVMk3MZra9AwCAtPfGDzMD4U8QxImM0yT3-OD4UgdyG6LBQ/exec';
 var SHARE_URL = 'https://mayng0702.github.io/littlemochiiii';
 var WHATSAPP_NUMBER = '85293638593';
 var RULES = { baseGame: 50, baseShare: 150, vip: 2, standard: 1, dailyShare: 20 };
@@ -252,26 +252,35 @@ function getTryLeftMin() { return Math.ceil(getTryLeftSec() / 60); }
 function isTrySessionActive() { return getTryEnd() > Date.now(); }
 function isTryUsedUp() { return getTryUsed() >= TRY_MAX_USES; }
 function startTrySession() { if (isTryUsedUp()) return false; var used = getTryUsed() + 1; localStorage.setItem(TRY_USED_KEY, String(used)); localStorage.setItem(TRY_END_KEY, String(Date.now() + TRY_ONE_HOUR)); return used; }
-/* ===== callBackend - JSONP 修正版，唔用 fetch，唔會再 CORS 寄唔到 ===== */
+/* ===== FIX: callBackend - JSONP 完整版，唔用 fetch，唔會 CORS 擋 ===== */
 function callBackend(params){
   return new Promise(function(resolve){
-    var cb = "mochi_cb_" + Date.now() + "_" + Math.floor(Math.random()*1000);
+    var cb = "mochi_cb_" + Date.now() + "_" + Math.floor(Math.random()*100000);
     var done = false;
+    var timer = null;
+    function cleanup(){
+      try{ delete window[cb]; }catch(e){ window[cb]=undefined; }
+      var old = document.getElementById("mochi-jsonp-"+cb);
+      if(old) old.remove();
+      if(timer) clearTimeout(timer);
+    }
     function finish(data){
       if(done) return; done = true;
-      try{ delete window[cb]; }catch(e){}
-      var s = document.getElementById("mochi-jsonp");
-      if(s) s.remove();
+      cleanup();
       resolve(data);
     }
     window[cb] = function(data){ finish(data); };
     var q = new URLSearchParams(params).toString();
     var s = document.createElement("script");
-    s.id = "mochi-jsonp";
-    s.src = BACKEND_URL + "?" + q + "&callback=" + cb;
-    s.onerror = function(){ finish({ ok:false, result:"網絡有問題，請再試一次", msg:"網絡有問題，請再試一次" }); };
+    s.id = "mochi-jsonp-" + cb;
+    s.src = BACKEND_URL + "?" + q + "&callback=" + cb + "&_=" + Date.now();
+    s.onerror = function(){
+      finish({ ok:false, result:"後端連唔到，請檢查 Apps Script 係咪已重新部署 + 所有人", msg:"後端連唔到，請檢查 Apps Script 係咪已重新部署 + 所有人" });
+    };
     document.body.appendChild(s);
-    setTimeout(function(){ finish({ ok:false, result:"網絡太慢，請再試一次", msg:"網絡太慢，請再試一次" }); }, 15000);
+    timer = setTimeout(function(){
+      finish({ ok:false, result:"後端太慢 / 未回覆，請檢查 Apps Script 係咪已重新部署", msg:"後端太慢 / 未回覆，請檢查 Apps Script 係咪已重新部署" });
+    }, 20000);
   });
 }
 async function verifyCodeWithBackend(code) {
@@ -279,7 +288,7 @@ async function verifyCodeWithBackend(code) {
     var data = await callBackend({ code: code, phone: state.name || '' });
     if (typeof data.ok !== 'undefined') return data;
     return { ok: data.result && data.result.indexOf('OK')===0, msg: data.result, plan: data.plan };
-  } catch(e) { return { ok: false, msg: '網絡有問題，請再試一次' }; }
+  } catch(e) { return { ok: false, msg: '後端連唔到，請再試一次' }; }
 }
 async function sendEmailCodeFromSite(where){
   var email = where==='games' ? document.getElementById('games-email-input').value.trim().toLowerCase() : document.getElementById('home-email-input').value.trim().toLowerCase();
@@ -291,7 +300,7 @@ async function sendEmailCodeFromSite(where){
     var d = await callBackend({ action:'sendEmailCode', email:email, plan:plan });
     if(d.result==='OK' || d.ok) showToast('✅ 已寄出！去 Email 睇 6 位碼，10 分鐘內有效');
     else showToast(d.result || d.msg || '寄唔到，請再試一次');
-  }catch(e){ showToast('寄唔到，請檢查網絡，再試一次'); }
+  }catch(e){ showToast('後端連唔到，請檢查 Apps Script 係咪已重新部署'); }
 }
 async function checkEmailCodeFromSite(where){
   var email = where==='games' ? document.getElementById('games-email-input').value.trim().toLowerCase() : document.getElementById('home-email-input').value.trim().toLowerCase();
