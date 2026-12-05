@@ -93,6 +93,7 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
       <p id="email-plan-hint" class="text-[11px] text-card-gray text-center">TRY 可即時寄 Email 碼。PAY 版禁下面掣會即刻開 WhatsApp + 同時叫後端 Gen 碼寫入 Sheet。</p>
       <input id="home-email-input" type="email" placeholder="輸入 Email，例如 mama@gmail.com" class="input-full p-3 rounded-xl border-2 border-[#DDD6FE] text-center outline-none">
       <button id="home-send-email-btn" onclick="sendEmailCodeFromSite('home')" class="w-full bg-[#F59E0B] text-white font-black py-3 rounded-xl text-sm btn-full">寄驗證碼去 Email</button>
+      <button onclick="testCallSendEmailCode()" class="w-full bg-black text-white font-black text-sm py-3 rounded-xl btn-full">🧪 Test 直接 Call sendEmailCode</button>
       <input id="home-email-code" type="text" placeholder="輸入 6 位驗證碼 (只限 TRY)" maxlength="6" class="input-full p-3 rounded-xl border-2 border-[#DDD6FE] font-black uppercase text-center outline-none">
       <button onclick="checkEmailCodeFromSite('home')" class="vibrant-btn btn-full font-black text-sm py-3.5 rounded-xl">確認解鎖</button>
       <p class="text-[11px] text-card-gray text-center">PAY58 / 148 / 350 唔係喺呢度入 6 位碼，要去下面「待付款確認」或「已有驗證碼」入 PAY-XXXX。</p>
@@ -357,18 +358,46 @@ function onEmailPlanChange(){
   if(plan === 'TRY'){ if(hint) hint.textContent = 'TRY 可即時寄 Email 碼，6 位數，10 分鐘有效。'; if(btn) btn.textContent = '寄驗證碼去 Email'; }
   else { if(hint) hint.textContent = payPlanLabel(plan) + '：禁下面掣會即刻開 WhatsApp + 同時叫後端 Gen 碼寫入 Sheet。'; if(btn) btn.textContent = '登記 ' + plan + '，去待付款確認'; }
 }
+/* ★ Fix：HTML Call Apps Script SendEmailCode() */
 async function sendEmailCodeFromSite(where){
   var email = where==='games' ? document.getElementById('games-email-input').value.trim().toLowerCase() : document.getElementById('home-email-input').value.trim().toLowerCase();
   var plan = where==='games' ? 'TRY' : document.getElementById('email-plan').value;
+  console.log('👉 sendEmailCodeFromSite，where =', where, 'email =', email, 'plan =', plan);
+  alert('準備 Call sendEmailCode\nEmail: ' + email + '\nPlan: ' + plan + '\nBACKEND_URL: ' + BACKEND_URL);
+
   if(!email.includes('@') || !email.includes('.')){ showToast('請輸入正確 Email，留意係 gmail 唔係 gamil'); return; }
   syncEmailInputs(email);
+
+  // ★ PAY 唔好 Call sendEmailCode，sendEmailCode 只做 TRY 6 位碼
   if(plan !== 'TRY'){ showPendingForPlan(plan, email); return; }
-  showToast('寄緊碼去 '+email+'，請去 Email 睇，記得睇埋垃圾郵件...');
+
+  showToast('寄緊碼去 ' + email + '，請去 Email 睇，記得睇埋垃圾郵件...');
+  console.log('👉 準備 Call 後端 sendEmailCode，URL =', BACKEND_URL + '?action=sendEmailCode&email=' + email + '&plan=TRY');
   try{
-    var d = await callBackend({ action:'sendEmailCode', email:email, plan:plan });
-    if(d.result==='OK' || d.ok) showToast('✅ 已寄出！去 Email 睇 6 位碼，10 分鐘內有效');
-    else showToast(d.result || d.msg || SERVER_ERR);
-  }catch(e){ showToast(SERVER_ERR); }
+    var d = await callBackend({ action:'sendEmailCode', email: email, plan: 'TRY' });
+    console.log('✅ sendEmailCode 後端回覆：', d);
+    alert('後端回覆：' + JSON.stringify(d));
+    if(d.result === 'OK' || d.ok){
+      showToast('✅ 已寄出！去 Email 睇 6 位碼，10 分鐘內有效');
+    } else {
+      showToast(d.result || d.msg || '伺服器連唔到');
+      alert('寄碼失敗，後端回覆：' + (d.result || d.msg));
+    }
+  }catch(e){
+    console.log('❌ Call sendEmailCode 出錯：', e);
+    alert('Call sendEmailCode 出錯：' + e.message);
+    showToast('伺服器連唔到');
+  }
+}
+
+/* ★ 強制 Test 掣，直接 Call sendEmailCode，唔經其他 function */
+async function testCallSendEmailCode(){
+  var email = getCurrentEmail();
+  if(!email){ email = prompt('輸入 Email 嚟 Test sendEmailCode：', ''); if(!email) return; }
+  alert('即刻直接 Call sendEmailCode\nEmail: ' + email + '\nPlan: TRY');
+  var d = await callBackend({ action:'sendEmailCode', email: email, plan: 'TRY' });
+  alert('後端回覆：' + JSON.stringify(d));
+  console.log('Test sendEmailCode 回覆：', d);
 }
 async function checkEmailCodeFromSite(where){
   var email = where==='games' ? document.getElementById('games-email-input').value.trim().toLowerCase() : document.getElementById('home-email-input').value.trim().toLowerCase();
