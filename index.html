@@ -298,9 +298,7 @@ async function showPendingForPlan(plan, email){
   state.plan = pid; state.pendingPlan = pid; state.pendingHomework = pl.homework || 0;
   localStorage.setItem('chosen_plan', pid); saveAll(); renderAll();
   var box = document.getElementById('pending-box'); if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
-  var msg = 'Hi! 我想登記：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已登記，驗證碼會寄去我 Email，我收到後會返去網站輸入 Email + 驗證碼開 game。\n\n回覆時間：' + REPLY_TIME;
-  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
-  showToast('登記緊 ' + payPlanLabel(plan) + '，正喺 Sheet 生成驗證碼 + 寄 Email...');
+  showToast('登記緊 ' + payPlanLabel(plan) + '，正喺 Sheet 生成驗證碼...');
   try{
     var d = await callBackend({ action:'createPayOrder', email: email || '', plan: plan });
     var resText = d.result || d.msg || '';
@@ -312,9 +310,14 @@ async function showPendingForPlan(plan, email){
       var txt = document.getElementById('pending-text');
       if(txt) txt.textContent = '你已登記：' + payPlanLabel(plan) + '，Email：' + (email || '') + '。驗證碼已自動生成：' + newCode + '，已寫入 Sheet + 已寄去你 Email，10 分鐘內有效。';
       var st = document.getElementById('pending-status'); if(st) st.textContent = '狀態：已寄 Email • 驗證碼：' + newCode + ' • 有效時間：10 分鐘';
-      showToast('✅ 已寄 Email！驗證碼：' + newCode);
-    } else { showToast(resText || '伺服器連唔到'); }
+      showToast('✅ 已生成：' + newCode + '，已寫入 Sheet');
+    } else {
+      showToast(resText || '伺服器連唔到');
+      alert('後端回覆：' + resText);
+    }
   }catch(e){ showToast('伺服器連唔到'); }
+  var msg = 'Hi! 我想登記：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已登記，驗證碼會寄去我 Email。\n\n回覆時間：' + REPLY_TIME;
+  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
 }
 function askPayViaWhatsApp(){
   var plan = document.getElementById('email-plan') ? document.getElementById('email-plan').value : 'PAY58';
