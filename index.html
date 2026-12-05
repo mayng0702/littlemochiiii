@@ -249,6 +249,7 @@ var TRY_ONE_HOUR = 3600000;
 var TRY_USED_KEY = 'mochi_try_used_count';
 var TRY_END_KEY = 'mochi_try_end';
 var REPLY_TIME = '平日及週末 7:30pm 後統一回覆。7:30 前問，7:30 後覆。7:30pm 後問，聽晚 7:30pm 後覆。';
+var SERVER_ERR = '伺服器連唔到';
 function getTryUsed() { return Number(localStorage.getItem(TRY_USED_KEY) || 0); }
 function getTryEnd() { return Number(localStorage.getItem(TRY_END_KEY) || 0); }
 function getTryLeftSec() { var e = getTryEnd(); if (!e) return 0; return Math.max(0, Math.floor((e - Date.now()) / 1000)); }
@@ -256,18 +257,27 @@ function getTryLeftMin() { return Math.ceil(getTryLeftSec() / 60); }
 function isTrySessionActive() { return getTryEnd() > Date.now(); }
 function isTryUsedUp() { return getTryUsed() >= TRY_MAX_USES; }
 function startTrySession() { if (isTryUsedUp()) return false; var used = getTryUsed() + 1; localStorage.setItem(TRY_USED_KEY, String(used)); localStorage.setItem(TRY_END_KEY, String(Date.now() + TRY_ONE_HOUR)); return used; }
+/* ★ Fix 伺服器連唔到：JSONP + 自動重試 1 次，任何失敗都只出「伺服器連唔到」 */
 function callBackend(params){
-  return new Promise(function(resolve){
-    var cb = "mochi_cb_" + Date.now() + "_" + Math.floor(Math.random()*100000);
-    var done = false; var timer = null;
-    function cleanup(){ try{ delete window[cb]; }catch(e){ window[cb]=undefined; } var old = document.getElementById("mochi-jsonp-"+cb); if(old) old.remove(); if(timer) clearTimeout(timer); }
-    function finish(data){ if(done) return; done = true; cleanup(); resolve(data); }
-    window[cb] = function(data){ finish(data); };
-    var q = new URLSearchParams(params).toString();
-    var s = document.createElement("script"); s.id = "mochi-jsonp-" + cb; s.src = BACKEND_URL + "?" + q + "&callback=" + cb + "&_=" + Date.now();
-    s.onerror = function(){ finish({ ok:false, result:"伺服器連唔到", msg:"伺服器連唔到" }); };
-    document.body.appendChild(s);
-    timer = setTimeout(function(){ finish({ ok:false, result:"後端太慢 / 未回覆，請檢查 Apps Script 係咪已重新部署", msg:"後端太慢 / 未回覆，請檢查 Apps Script 係咪已重新部署" }); }, 20000);
+  function once(){
+    return new Promise(function(resolve){
+      var cb = "mochi_cb_" + Date.now() + "_" + Math.floor(Math.random()*100000);
+      var done = false; var timer = null;
+      function cleanup(){ try{ delete window[cb]; }catch(e){ window[cb]=undefined; } var old = document.getElementById("mochi-jsonp-"+cb); if(old) old.remove(); if(timer) clearTimeout(timer); }
+      function finish(data){ if(done) return; done = true; cleanup(); resolve(data); }
+      window[cb] = function(data){ finish(data); };
+      var q = new URLSearchParams(params).toString();
+      var s = document.createElement("script");
+      s.id = "mochi-jsonp-" + cb;
+      s.src = BACKEND_URL + "?" + q + "&callback=" + cb + "&_=" + Date.now();
+      s.onerror = function(){ finish({ ok:false, result:SERVER_ERR, msg:SERVER_ERR }); };
+      document.body.appendChild(s);
+      timer = setTimeout(function(){ finish({ ok:false, result:SERVER_ERR, msg:SERVER_ERR }); }, 20000);
+    });
+  }
+  return once().then(function(d){
+    if(!d.ok && d.result === SERVER_ERR){ return once(); }
+    return d;
   });
 }
 async function verifyCodeWithBackend(code) {
@@ -275,28 +285,15 @@ async function verifyCodeWithBackend(code) {
     var data = await callBackend({ code: code, phone: state.name || '' });
     if (typeof data.ok !== 'undefined') return data;
     return { ok: data.result && data.result.indexOf('OK')===0, msg: data.result, plan: data.plan };
-  } catch(e) { return { ok: false, msg: '後端連唔到，請再試一次' }; }
+  } catch(e) { return { ok: false, msg: SERVER_ERR }; }
 }
-function payPlanToId(plan){
-  if(plan==='PAY58') return 'monthly';
-  if(plan==='PAY148') return 'pack3';
-  if(plan==='PAY350') return 'camp7';
-  return 'trial';
-}
-function payPlanLabel(plan){
-  if(plan==='PAY58') return '純玩版 PAY58 - $58 / 月';
-  if(plan==='PAY148') return '3鐘 + 3題 PAY148 - $148 / 3鐘 + 3題';
-  if(plan==='PAY350') return '7天營 PAY350 - $350 / 7天';
-  return plan;
-}
-/* ★ v9.7：PAY 登記 → 即刻叫 createPayOrder，Sheet 自動加 Email + Gen 新 Code */
+function payPlanToId(plan){ if(plan==='PAY58') return 'monthly'; if(plan==='PAY148') return 'pack3'; if(plan==='PAY350') return 'camp7'; return 'trial'; }
+function payPlanLabel(plan){ if(plan==='PAY58') return '純玩版 PAY58 - $58 / 月'; if(plan==='PAY148') return '3鐘 + 3題 PAY148 - $148 / 3鐘 + 3題'; if(plan==='PAY350') return '7天營 PAY350 - $350 / 7天'; return plan; }
 async function showPendingForPlan(plan, email){
-  var pid = payPlanToId(plan);
-  var pl = getPlan(pid);
+  var pid = payPlanToId(plan); var pl = getPlan(pid);
   state.plan = pid; state.pendingPlan = pid; state.pendingHomework = pl.homework || 0;
   localStorage.setItem('chosen_plan', pid); saveAll(); renderAll();
-  var box = document.getElementById('pending-box');
-  if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
+  var box = document.getElementById('pending-box'); if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
   showToast('登記緊 ' + payPlanLabel(plan) + '，正喺 Sheet 生成確認碼...');
   try{
     var d = await callBackend({ action:'createPayOrder', email: email || '', plan: plan });
@@ -308,17 +305,13 @@ async function showPendingForPlan(plan, email){
       localStorage.setItem('last_pay_code_' + plan, newCode);
       var txt = document.getElementById('pending-text');
       if(txt) txt.textContent = '你已登記：' + payPlanLabel(plan) + '，Email：' + (email || '') + '。系統已喺 Sheet「待付款訂單」自動加咗你嘅 Email + 新 Code，狀態係「待確認」。請先 FPS / PayMe 付款，截圖 WhatsApp 俾我哋，我哋確認收到錢，先會話你知呢個碼可以用。未確認之前，功課題數係 0，計時未開始。';
-      var st = document.getElementById('pending-status');
-      if(st) st.textContent = '狀態：待付款確認 • Sheet 已自動加咗 Email • 確認碼已生成，付款確認後先可以用';
+      var st = document.getElementById('pending-status'); if(st) st.textContent = '狀態：待付款確認 • Sheet 已自動加咗 Email • 確認碼已生成，付款確認後先可以用';
       showToast('已登記 ' + payPlanLabel(plan) + '，Sheet 已自動加咗 Email + 新 Code，請去 WhatsApp 付款');
     } else {
-      showToast(resText || '登記唔到，請再試一次');
-      var txt2 = document.getElementById('pending-text');
-      if(txt2) txt2.textContent = '登記唔到：' + (resText || '請再試一次') + '。請檢查 Email 係咪啱，或者 Apps Script 係咪已重新部署。';
+      showToast(resText === SERVER_ERR ? SERVER_ERR : (resText || SERVER_ERR));
+      var txt2 = document.getElementById('pending-text'); if(txt2) txt2.textContent = '登記唔到：' + (resText || SERVER_ERR) + '。請檢查 Email 係咪啱，或者 Apps Script 係咪已重新部署。';
     }
-  }catch(e){
-    showToast('伺服器');
-  }
+  }catch(e){ showToast(SERVER_ERR); }
   var msg = 'Hi! 我想買：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已登記，麻煩話我知點付 (FPS / PayMe)，付款後我會截圖俾你哋，麻煩確認後俾我 PAY 碼。\n\n回覆時間：' + REPLY_TIME;
   window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
 }
@@ -330,16 +323,9 @@ function askPayViaWhatsApp(){
   window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
 }
 function onEmailPlanChange(){
-  var plan = document.getElementById('email-plan').value;
-  var hint = document.getElementById('email-plan-hint');
-  var btn = document.getElementById('home-send-email-btn');
-  if(plan === 'TRY'){
-    if(hint) hint.textContent = 'TRY 可即時寄 Email 碼，6 位數，10 分鐘有效。';
-    if(btn) btn.textContent = '寄驗證碼去 Email';
-  } else {
-    if(hint) hint.textContent = payPlanLabel(plan) + '：禁下面掣會自動去 Sheet 加 Email + Gen 新 Code，再出「待付款確認」，要先付款，確認後先有 PAY 碼用。';
-    if(btn) btn.textContent = '登記 ' + plan + '，去待付款確認';
-  }
+  var plan = document.getElementById('email-plan').value; var hint = document.getElementById('email-plan-hint'); var btn = document.getElementById('home-send-email-btn');
+  if(plan === 'TRY'){ if(hint) hint.textContent = 'TRY 可即時寄 Email 碼，6 位數，10 分鐘有效。'; if(btn) btn.textContent = '寄驗證碼去 Email'; }
+  else { if(hint) hint.textContent = payPlanLabel(plan) + '：禁下面掣會自動去 Sheet 加 Email + Gen 新 Code，再出「待付款確認」，要先付款，確認後先有 PAY 碼用。'; if(btn) btn.textContent = '登記 ' + plan + '，去待付款確認'; }
 }
 async function sendEmailCodeFromSite(where){
   var email = where==='games' ? document.getElementById('games-email-input').value.trim().toLowerCase() : document.getElementById('home-email-input').value.trim().toLowerCase();
@@ -350,8 +336,8 @@ async function sendEmailCodeFromSite(where){
   try{
     var d = await callBackend({ action:'sendEmailCode', email:email, plan:plan });
     if(d.result==='OK' || d.ok) showToast('✅ 已寄出！去 Email 睇 6 位碼，10 分鐘內有效');
-    else showToast(d.result || d.msg || '寄唔到，請再試一次');
-  }catch(e){ showToast('伺服器連唔到'); }
+    else showToast(d.result || d.msg || SERVER_ERR);
+  }catch(e){ showToast(SERVER_ERR); }
 }
 async function checkEmailCodeFromSite(where){
   var email = where==='games' ? document.getElementById('games-email-input').value.trim().toLowerCase() : document.getElementById('home-email-input').value.trim().toLowerCase();
@@ -363,21 +349,11 @@ async function checkEmailCodeFromSite(where){
   try{
     var d = await callBackend({ action:'checkEmailCode', email:email, code:code, plan:plan });
     if(d.result==='OK' || d.ok){ var used = startTrySession(); saveAll(); renderAll(); updateTryUI(); showToast('確認成功！第 '+used+' / 3 次，15 款已解鎖 1 小時！仲有 '+(TRY_MAX_USES-used)+' 次'); switchTab('games'); }
-    else showToast(d.result || d.msg || '碼唔啱，請檢查 Email、Plan 同驗證碼');
-  }catch(e){ showToast('驗唔到，請再試一次'); }
+    else showToast(d.result || d.msg || SERVER_ERR);
+  }catch(e){ showToast(SERVER_ERR); }
 }
-function showVerifyTab(which){
-  document.getElementById('verify-panel-email').classList.toggle('hidden', which!=='email');
-  document.getElementById('verify-panel-old').classList.toggle('hidden', which!=='old');
-  document.getElementById('verify-tab-email').className = 'verify-tab ' + (which==='email'?'on':'off');
-  document.getElementById('verify-tab-old').className = 'verify-tab ' + (which==='old'?'on':'off');
-}
-function showGamesVerifyTab(which){
-  document.getElementById('games-panel-email').classList.toggle('hidden', which!=='email');
-  document.getElementById('games-panel-old').classList.toggle('hidden', which!=='old');
-  document.getElementById('games-tab-email').className = 'verify-tab ' + (which==='email'?'on':'off');
-  document.getElementById('games-tab-old').className = 'verify-tab ' + (which==='old'?'on':'off');
-}
+function showVerifyTab(which){ document.getElementById('verify-panel-email').classList.toggle('hidden', which!=='email'); document.getElementById('verify-panel-old').classList.toggle('hidden', which!=='old'); document.getElementById('verify-tab-email').className = 'verify-tab ' + (which==='email'?'on':'off'); document.getElementById('verify-tab-old').className = 'verify-tab ' + (which==='old'?'on':'off'); }
+function showGamesVerifyTab(which){ document.getElementById('games-panel-email').classList.toggle('hidden', which!=='email'); document.getElementById('games-panel-old').classList.toggle('hidden', which!=='old'); document.getElementById('games-tab-email').className = 'verify-tab ' + (which==='email'?'on':'off'); document.getElementById('games-tab-old').className = 'verify-tab ' + (which==='old'?'on':'off'); }
 var PLANS = [ { id: 'trial', name: '1 小時免費試玩', price: 0, unit: '/ 1 小時 x 3次', label: '1 小時免費試玩 x 3次' }, { id: 'monthly', name: '玩遊戲', price: 58, unit: '/ 月', label: '玩遊戲 $58 / 月' }, { id: 'pack3', name: '遊戲 + 老師 3 鐘', price: 148, unit: '/ 3 鐘 + 3 題', label: '遊戲 3 鐘 + WhatsApp 解 3 題 $148', homework: 3 }, { id: 'camp7', name: '7 天衝刺營', price: 350, unit: '/ 7 天', label: '7 天衝刺營 $350', homework: 7 } ];
 var PLANS_BY_ID = {}; for (var pi = 0; pi < PLANS.length; pi++) { PLANS_BY_ID[PLANS[pi].id] = PLANS[pi]; }
 function getPlan(id) { return PLANS_BY_ID[id] || PLANS[0]; }
@@ -422,13 +398,13 @@ function sharePts() { return RULES.baseShare * mult(); }
 function showToast(m) { var t = document.getElementById('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(window._tt); window._tt = setTimeout(function() { t.classList.add('hidden'); }, 3200); }
 function openCodeModal() { document.getElementById('code-modal').classList.remove('hidden'); updateTryUI(); }
 function closeCodeModal() { document.getElementById('code-modal').classList.add('hidden'); }
-async function checkCode(code) { code = (code || '').trim().toUpperCase(); if (!code) { showToast('請輸入解鎖碼'); return false; } if (isPaidPlan()) { showToast('會員已永久解鎖 15 款，唔使再打解鎖碼！'); closeCodeModal(); return true; } if (code.indexOf('PAY') === 0) { var okPay = await confirmPaymentWithCode(code); return okPay; } if (isTrySessionActive()) { showToast('已經解鎖緊！第 ' + getTryUsed() + ' / 3 次，仲有 ' + getTryLeftMin() + ' 分鐘，唔使再打！'); closeCodeModal(); switchTab('games'); return true; } if (isTryUsedUp()) { updateTryUI(); showToast('解鎖碼 3 次用晒，請買會員繼續玩！'); switchTab('pricing'); return false; } if (code.indexOf('TRY') !== 0) { showToast('碼格式唔啱，應係 TRY-XXXX / PAY148-XXXX，請問人員攞一人一碼。'); return false; } showToast('驗證緊解鎖碼，請稍候...'); var res = await verifyCodeWithBackend(code); if (!res.ok) { showToast(res.msg || '碼唔啱！請問人員攞正確嘅一人一碼，入錯唔扣次數。'); return false; } var used = startTrySession(); saveAll(); renderAll(); closeCodeModal(); updateTryUI(); showToast('確認成功！第 ' + used + ' / 3 次，15 款已解鎖 1 小時！仲有 ' + (TRY_MAX_USES - used) + ' 次'); switchTab('games'); return true; }
+async function checkCode(code) { code = (code || '').trim().toUpperCase(); if (!code) { showToast('請輸入解鎖碼'); return false; } if (isPaidPlan()) { showToast('會員已永久解鎖 15 款，唔使再打解鎖碼！'); closeCodeModal(); return true; } if (code.indexOf('PAY') === 0) { var okPay = await confirmPaymentWithCode(code); return okPay; } if (isTrySessionActive()) { showToast('已經解鎖緊！第 ' + getTryUsed() + ' / 3 次，仲有 ' + getTryLeftMin() + ' 分鐘，唔使再打！'); closeCodeModal(); switchTab('games'); return true; } if (isTryUsedUp()) { updateTryUI(); showToast('解鎖碼 3 次用晒，請買會員繼續玩！'); switchTab('pricing'); return false; } if (code.indexOf('TRY') !== 0) { showToast('碼格式唔啱，應係 TRY-XXXX / PAY148-XXXX，請問人員攞一人一碼。'); return false; } showToast('驗證緊解鎖碼，請稍候...'); var res = await verifyCodeWithBackend(code); if (!res.ok) { showToast(res.msg || SERVER_ERR); return false; } var used = startTrySession(); saveAll(); renderAll(); closeCodeModal(); updateTryUI(); showToast('確認成功！第 ' + used + ' / 3 次，15 款已解鎖 1 小時！仲有 ' + (TRY_MAX_USES - used) + ' 次'); switchTab('games'); return true; }
 function submitUnlockCode() { checkCode(document.getElementById('unlock-code-input').value); }
 function submitUnlockCodeFromHome() { checkCode(document.getElementById('home-code-input').value); }
 function submitUnlockCodeFromGames() { checkCode(document.getElementById('games-code-input').value); }
 function updateTryUI() { var used = getTryUsed(); var left = TRY_MAX_USES - used; var active = isTrySessionActive(); var usedUp = isTryUsedUp(); var msg = ''; if (isPaidPlan()) msg = '👑 付費會員已永久解鎖 15 款'; else if (active) msg = '🎉 第 ' + used + ' / 3 次試玩進行中，仲有 ' + getTryLeftMin() + ' 分鐘，15 款已解鎖'; else if (usedUp) msg = '❌ 解鎖碼 3 次用晒，請買會員繼續玩'; else if (used > 0) msg = '🔒 已用 ' + used + ' / 3 次，仲有 ' + left + ' 次 • 一開始只開第 1 款'; else msg = '🔒 一開始只有第 1 款已解鎖，其餘 14 款上鎖，要打解鎖碼先開'; var ids = ['modal-try-text', 'home-try-text', 'games-try-text']; for (var i = 0; i < ids.length; i++) { var el = document.getElementById(ids[i]); if (el) el.textContent = msg; } var banner = document.getElementById('try-count-banner'); if (banner) banner.textContent = msg; var pt = document.getElementById('profile-try'); if (pt) pt.textContent = msg; var disabled = usedUp && !active && !isPaidPlan(); var pairs = [['unlock-code-input', 'modal-unlock-btn'], ['home-code-input', 'home-unlock-btn'], ['games-code-input', 'games-unlock-btn']]; for (var j = 0; j < pairs.length; j++) { var inp = document.getElementById(pairs[j][0]); var btn = document.getElementById(pairs[j][1]); if (inp) { inp.disabled = disabled; if (disabled) inp.placeholder = '3 次用晒，請買會員'; } if (btn) btn.disabled = disabled; } var ub = document.getElementById('home-usedup-btn'); if (ub) ub.classList.toggle('hidden', !disabled); var lb = document.getElementById('locked-banner-games'); if (lb) lb.style.display = isUnlockedAll() ? 'none' : 'block'; }
 function choosePlan(id) { var plan = getPlan(id); localStorage.setItem('chosen_plan', id); state.plan = id; if (id === 'trial') { showToast('已登記免費試玩！一開始只有第 1 款開咗，請 WhatsApp 聯絡人員攞一人一碼，確認後先解鎖 15 款！'); setTimeout(openCodeModal, 800); return; } state.pendingPlan = id; state.pendingHomework = plan.homework || 0; saveAll(); renderAll(); var txt = document.getElementById('pending-text'); if(txt) txt.textContent = '你已登記：' + plan.label + '。請先 FPS / PayMe 付款，截圖 WhatsApp 俾我哋，確認收到錢，我哋先會俾你一人一碼 PAY-XXXX。未確認之前，功課題數係 0，計時未開始。'; var box = document.getElementById('pending-box'); if(box) box.scrollIntoView({behavior:'smooth', block:'center'}); showToast('已登記 ' + plan.label + '，請去下面「待付款確認」付款，確認後先有 PAY 碼！'); var extra = ''; if (id === 'pack3') extra = '\n\n我買咗 $148 / 3 鐘 + WhatsApp 解 3 題功課，我已付款，截圖如下'; if (id === 'camp7') extra = '\n\n我買咗 7 天衝刺營 $350，我已付款，截圖如下'; if (id === 'monthly') extra = '\n\n我買咗 $58 / 月玩遊戲，我已付款，截圖如下，請確認'; var msg = 'Hi! 我想預約：' + plan.name + ' $' + plan.price + plan.unit + '\n小朋友名：' + (state.name || '') + '\n想學：英文 / 中文 / 編程教學 / 其他功課查詢（上門補習） (NCS)' + extra + '\n\n回覆時間：' + REPLY_TIME; window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank'); }
-async function confirmPaymentWithCode(code){ code = (code || '').trim().toUpperCase(); if(!code) return false; if(code.indexOf('PAY') !== 0){ showToast('確認碼格式唔啱，應係 PAYxxx-XXXX'); return false; } showToast('驗證緊付款確認碼，請稍候...'); var res = await verifyCodeWithBackend(code); if (!res.ok) { showToast(res.msg || '確認碼唔啱！請問老師攞正確確認碼。'); return false; } var map = { 'PAY58': 'monthly', 'PAY148': 'pack3', 'PAY350': 'camp7' }; var expectPlan = map[res.plan]; if (!expectPlan) { showToast('確認碼 Plan 唔啱，請問老師攞正確碼'); return false; } if (state.pendingPlan && state.pendingPlan !== expectPlan) { showToast('呢個確認碼係俾 ' + getPlan(expectPlan).label + ' 用，唔係你而家揀嘅 ' + getPlan(state.pendingPlan).label + '！已自動轉去正確計劃。'); } state.pendingPlan = expectPlan; var plan = getPlan(expectPlan); var now = Date.now(); if (expectPlan === 'monthly') { state.exp = now + 30 * 86400000; localStorage.setItem('paid_start_monthly', String(now)); localStorage.setItem('paid_exp_monthly', String(state.exp)); } if (expectPlan === 'pack3') { state.homeworkLeft = (state.homeworkLeft || 0) + 3; state.homeworkExpiry = now + 14 * 86400000; state.exp = state.homeworkExpiry; localStorage.setItem('paid_start_pack3', String(now)); localStorage.setItem('paid_exp_pack3', String(state.exp)); localStorage.setItem('pack3_sessions_left', '3'); } if (expectPlan === 'camp7') { state.vipUntil = now + 7 * 86400000; state.homeworkLeft = 7; state.homeworkExpiry = now + 7 * 86400000; state.exp = now + 7 * 86400000; localStorage.setItem('paid_start_camp7', String(now)); localStorage.setItem('paid_exp_camp7', String(state.exp)); } state.plan = expectPlan; var added = state.pendingHomework || plan.homework || 0; state.pendingPlan = ''; state.pendingHomework = 0; saveAll(); renderAll(); updateProfileTimer(); closeCodeModal(); showToast('✅ 確認付款成功！計時已開始！已加 ' + (added > 0 ? added + ' 題功課' : plan.label) + ' + 永久解鎖 15 款！'); var pc = document.getElementById('payment-code'); if(pc) pc.value = ''; switchTab('profile'); return true; }
+async function confirmPaymentWithCode(code){ code = (code || '').trim().toUpperCase(); if(!code) return false; if(code.indexOf('PAY') !== 0){ showToast('確認碼格式唔啱，應係 PAYxxx-XXXX'); return false; } showToast('驗證緊付款確認碼，請稍候...'); var res = await verifyCodeWithBackend(code); if (!res.ok) { showToast(res.msg || SERVER_ERR); return false; } var map = { 'PAY58': 'monthly', 'PAY148': 'pack3', 'PAY350': 'camp7' }; var expectPlan = map[res.plan]; if (!expectPlan) { showToast(SERVER_ERR); return false; } if (state.pendingPlan && state.pendingPlan !== expectPlan) { showToast('呢個確認碼係俾 ' + getPlan(expectPlan).label + ' 用，唔係你而家揀嘅 ' + getPlan(state.pendingPlan).label + '！已自動轉去正確計劃。'); } state.pendingPlan = expectPlan; var plan = getPlan(expectPlan); var now = Date.now(); if (expectPlan === 'monthly') { state.exp = now + 30 * 86400000; localStorage.setItem('paid_start_monthly', String(now)); localStorage.setItem('paid_exp_monthly', String(state.exp)); } if (expectPlan === 'pack3') { state.homeworkLeft = (state.homeworkLeft || 0) + 3; state.homeworkExpiry = now + 14 * 86400000; state.exp = state.homeworkExpiry; localStorage.setItem('paid_start_pack3', String(now)); localStorage.setItem('paid_exp_pack3', String(state.exp)); localStorage.setItem('pack3_sessions_left', '3'); } if (expectPlan === 'camp7') { state.vipUntil = now + 7 * 86400000; state.homeworkLeft = 7; state.homeworkExpiry = now + 7 * 86400000; state.exp = now + 7 * 86400000; localStorage.setItem('paid_start_camp7', String(now)); localStorage.setItem('paid_exp_camp7', String(state.exp)); } state.plan = expectPlan; var added = state.pendingHomework || plan.homework || 0; state.pendingPlan = ''; state.pendingHomework = 0; saveAll(); renderAll(); updateProfileTimer(); closeCodeModal(); showToast('✅ 確認付款成功！計時已開始！已加 ' + (added > 0 ? added + ' 題功課' : plan.label) + ' + 永久解鎖 15 款！'); var pc = document.getElementById('payment-code'); if(pc) pc.value = ''; switchTab('profile'); return true; }
 async function confirmPayment() { var code = (document.getElementById('payment-code').value || '').trim().toUpperCase(); if (!code) { showToast('請輸入確認碼，例如 PAY148-XXXX'); return; } await confirmPaymentWithCode(code); }
 function askHomework() { if (state.pendingPlan) { showToast('你仲有待確認付款嘅訂單，未確認之前題數係 0！請去首頁下面「待付款確認」入 PAY 碼確認。'); switchTab('home'); var b=document.getElementById('pending-box'); if(b) b.scrollIntoView({behavior:'smooth'}); return; } if (state.homeworkLeft <= 0) { showToast('你冇剩低嘅功課題數啦，去付款頁買 $148 / $350，確認付款後先會加數！'); switchTab('pricing'); return; } var today = new Date().toDateString(); if (state.lastHomeworkDate === today) { showToast('今日已經問咗 1 題啦，聽日先可以再問！'); return; } if (state.homeworkExpiry && Date.now() > state.homeworkExpiry) { state.homeworkLeft = 0; saveAll(); renderAll(); showToast('你嘅功課題數已過期，請重新買！'); return; } state.homeworkLeft--; state.lastHomeworkDate = today; saveAll(); renderAll(); var msg = 'Hi! 我係 ' + state.ref + '，我想用功課題數問功課，我仲有 ' + state.homeworkLeft + ' 題。\n\n回覆時間：' + REPLY_TIME; window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank'); }
 function openPlayGame() { playGame(0); }
