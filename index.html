@@ -90,7 +90,7 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
         <option value="PAY148">3鐘 + 3題 PAY148 - $148</option>
         <option value="PAY350">7天營 PAY350 - $350</option>
       </select>
-      <p id="email-plan-hint" class="text-[11px] text-card-gray text-center">TRY 可即時寄 Email 碼。PAY 版請先付款，確認後先有碼。</p>
+      <p id="email-plan-hint" class="text-[11px] text-card-gray text-center">TRY 可即時寄 Email 碼。PAY 版禁下面掣會自動去 Sheet 加 Email + Gen 新 Code，再出待付款確認。</p>
       <input id="home-email-input" type="email" placeholder="輸入 Email，例如 mama@gmail.com" class="input-full p-3 rounded-xl border-2 border-[#DDD6FE] text-center outline-none">
       <button id="home-send-email-btn" onclick="sendEmailCodeFromSite('home')" class="w-full bg-[#F59E0B] text-white font-black py-3 rounded-xl text-sm btn-full">寄驗證碼去 Email</button>
       <input id="home-email-code" type="text" placeholder="輸入 6 位驗證碼 (只限 TRY)" maxlength="6" class="input-full p-3 rounded-xl border-2 border-[#DDD6FE] font-black uppercase text-center outline-none">
@@ -105,10 +105,9 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
     <p id="unlock-hint" class="text-[11px] text-card-gray"></p>
     <button id="home-usedup-btn" onclick="switchTab('pricing')" class="hidden w-full bg-[#7C3AED] text-white font-black py-3 rounded-xl text-sm">3 次用晒，買會員繼續玩</button>
   </div>
-  <!-- ★ 補返：待付款確認，揀 PAY Plan 按寄驗證碼就會出嚟，一直喺度唔會唔見 -->
   <div id="pending-box" class="card pending-box p-4 space-y-2">
     <h3 class="text-[#92400E] font-black text-sm">⏳ 待付款確認</h3>
-    <p id="pending-text" class="text-[#78350F] text-xs leading-relaxed">未有待確認嘅訂單。揀 $58 / $148 / $350 再禁「寄驗證碼」，就會喺呢度出現待付款。</p>
+    <p id="pending-text" class="text-[#78350F] text-xs leading-relaxed">未有待確認嘅訂單。揀 $58 / $148 / $350 再禁「寄驗證碼」，系統會自動去 Sheet 加 Email + Gen 新 Code，再喺呢度出現待付款。</p>
     <p class="text-card-gray text-[11px] leading-relaxed">1. FPS / PayMe 付款後，截圖 WhatsApp 俾我哋<br>2. 我哋確認收到錢，先會俾你一人一碼確認碼 (PAY-XXXX)<br>3. 未確認之前，功課題數唔會增加，計時都未開始<br>4. 收到碼之後，喺下面入 PAY-XXXX 確認，或者去上面「已有驗證碼」入都得</p>
     <input id="payment-code" placeholder="輸入確認碼 例如 PAY148-XXXX" class="input-full p-3 rounded-xl border-2 border-[#F59E0B] text-sm outline-none uppercase text-center font-black">
     <button onclick="confirmPayment()" class="w-full bg-[#F59E0B] text-white font-black text-sm py-3.5 rounded-xl btn-full">✅ 已付款，輸入 PAY 碼確認</button>
@@ -278,7 +277,6 @@ async function verifyCodeWithBackend(code) {
     return { ok: data.result && data.result.indexOf('OK')===0, msg: data.result, plan: data.plan };
   } catch(e) { return { ok: false, msg: '後端連唔到，請再試一次' }; }
 }
-/* ★ PAY 流程：揀 PAY Plan 按寄驗證碼 → 出待付款確認，唔直接寄 Email 碼 */
 function payPlanToId(plan){
   if(plan==='PAY58') return 'monthly';
   if(plan==='PAY148') return 'pack3';
@@ -291,19 +289,37 @@ function payPlanLabel(plan){
   if(plan==='PAY350') return '7天營 PAY350 - $350 / 7天';
   return plan;
 }
-function showPendingForPlan(plan, email){
+/* ★ v9.7：PAY 登記 → 即刻叫 createPayOrder，Sheet 自動加 Email + Gen 新 Code */
+async function showPendingForPlan(plan, email){
   var pid = payPlanToId(plan);
   var pl = getPlan(pid);
   state.plan = pid; state.pendingPlan = pid; state.pendingHomework = pl.homework || 0;
   localStorage.setItem('chosen_plan', pid); saveAll(); renderAll();
   var box = document.getElementById('pending-box');
   if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
-  var txt = document.getElementById('pending-text');
-  if(txt) txt.textContent = '你已登記：' + payPlanLabel(plan) + '，Email：' + (email || '(未填)') + '。請先 FPS / PayMe 付款，截圖 WhatsApp 俾我哋，確認收到錢，我哋先會俾你一人一碼 PAY-XXXX。未確認之前，功課題數係 0，計時未開始。';
-  var st = document.getElementById('pending-status');
-  if(st) st.textContent = '狀態：待付款確認 • 收到 PAY-XXXX 後，喺下面或上面「已有驗證碼」入碼確認';
-  showToast('已登記 ' + payPlanLabel(plan) + '，請先付款，確認後先有 PAY 碼');
-  var msg = 'Hi! 我想買：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已 / 想付款，麻煩話我知點付 (FPS / PayMe)，付款後我會截圖俾你哋，麻煩確認後俾我 PAY 碼。\n\n回覆時間：' + REPLY_TIME;
+  showToast('登記緊 ' + payPlanLabel(plan) + '，正喺 Sheet 生成確認碼...');
+  try{
+    var d = await callBackend({ action:'createPayOrder', email: email || '', plan: plan });
+    var resText = d.result || d.msg || '';
+    var newCode = '';
+    if(resText.indexOf('OK:') === 0) newCode = resText.split(':')[1];
+    else if(resText.indexOf('EXISTS:') === 0){ newCode = resText.split(':')[1]; }
+    if(newCode){
+      localStorage.setItem('last_pay_code_' + plan, newCode);
+      var txt = document.getElementById('pending-text');
+      if(txt) txt.textContent = '你已登記：' + payPlanLabel(plan) + '，Email：' + (email || '') + '。系統已喺 Sheet「待付款訂單」自動加咗你嘅 Email + 新 Code，狀態係「待確認」。請先 FPS / PayMe 付款，截圖 WhatsApp 俾我哋，我哋確認收到錢，先會話你知呢個碼可以用。未確認之前，功課題數係 0，計時未開始。';
+      var st = document.getElementById('pending-status');
+      if(st) st.textContent = '狀態：待付款確認 • Sheet 已自動加咗 Email • 確認碼已生成，付款確認後先可以用';
+      showToast('已登記 ' + payPlanLabel(plan) + '，Sheet 已自動加咗 Email + 新 Code，請去 WhatsApp 付款');
+    } else {
+      showToast(resText || '登記唔到，請再試一次');
+      var txt2 = document.getElementById('pending-text');
+      if(txt2) txt2.textContent = '登記唔到：' + (resText || '請再試一次') + '。請檢查 Email 係咪啱，或者 Apps Script 係咪已重新部署。';
+    }
+  }catch(e){
+    showToast('後端連唔到，請檢查 Apps Script 係咪已重新部署');
+  }
+  var msg = 'Hi! 我想買：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已登記，麻煩話我知點付 (FPS / PayMe)，付款後我會截圖俾你哋，麻煩確認後俾我 PAY 碼。\n\n回覆時間：' + REPLY_TIME;
   window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
 }
 function askPayViaWhatsApp(){
@@ -321,7 +337,7 @@ function onEmailPlanChange(){
     if(hint) hint.textContent = 'TRY 可即時寄 Email 碼，6 位數，10 分鐘有效。';
     if(btn) btn.textContent = '寄驗證碼去 Email';
   } else {
-    if(hint) hint.textContent = payPlanLabel(plan) + '：禁下面掣會出「待付款確認」，要先付款，確認後先有 PAY 碼。唔會直接寄 Email 碼。';
+    if(hint) hint.textContent = payPlanLabel(plan) + '：禁下面掣會自動去 Sheet 加 Email + Gen 新 Code，再出「待付款確認」，要先付款，確認後先有 PAY 碼用。';
     if(btn) btn.textContent = '登記 ' + plan + '，去待付款確認';
   }
 }
@@ -329,10 +345,7 @@ async function sendEmailCodeFromSite(where){
   var email = where==='games' ? document.getElementById('games-email-input').value.trim().toLowerCase() : document.getElementById('home-email-input').value.trim().toLowerCase();
   var plan = where==='games' ? 'TRY' : document.getElementById('email-plan').value;
   if(!email.includes('@') || !email.includes('.')){ showToast('請輸入正確 Email，留意係 gmail 唔係 gamil'); return; }
-  if(plan !== 'TRY'){
-    showPendingForPlan(plan, email);
-    return;
-  }
+  if(plan !== 'TRY'){ await showPendingForPlan(plan, email); return; }
   showToast('寄緊碼去 '+email+'，請去 Email 睇，記得睇埋垃圾郵件...');
   try{
     var d = await callBackend({ action:'sendEmailCode', email:email, plan:plan });
@@ -345,17 +358,12 @@ async function checkEmailCodeFromSite(where){
   var code = where==='games' ? document.getElementById('games-email-code').value.trim() : document.getElementById('home-email-code').value.trim();
   var plan = where==='games' ? 'TRY' : document.getElementById('email-plan').value;
   if(!email || !code){ showToast('請輸入 Email + 6 位驗證碼'); return; }
-  if(plan !== 'TRY'){
-    showToast('PAY 版唔係喺呢度入 6 位碼，請去下面「待付款確認」或「已有驗證碼」入 PAY-XXXX');
-    showPendingForPlan(plan, email);
-    return;
-  }
+  if(plan !== 'TRY'){ showToast('PAY 版唔係喺呢度入 6 位碼，請去下面「待付款確認」或「已有驗證碼」入 PAY-XXXX'); await showPendingForPlan(plan, email); return; }
   showToast('驗證緊 Email 碼，請稍候...');
   try{
     var d = await callBackend({ action:'checkEmailCode', email:email, code:code, plan:plan });
-    if(d.result==='OK' || d.ok){
-      var used = startTrySession(); saveAll(); renderAll(); updateTryUI(); showToast('確認成功！第 '+used+' / 3 次，15 款已解鎖 1 小時！仲有 '+(TRY_MAX_USES-used)+' 次'); switchTab('games');
-    } else showToast(d.result || d.msg || '碼唔啱，請檢查 Email、Plan 同驗證碼');
+    if(d.result==='OK' || d.ok){ var used = startTrySession(); saveAll(); renderAll(); updateTryUI(); showToast('確認成功！第 '+used+' / 3 次，15 款已解鎖 1 小時！仲有 '+(TRY_MAX_USES-used)+' 次'); switchTab('games'); }
+    else showToast(d.result || d.msg || '碼唔啱，請檢查 Email、Plan 同驗證碼');
   }catch(e){ showToast('驗唔到，請再試一次'); }
 }
 function showVerifyTab(which){
@@ -370,27 +378,10 @@ function showGamesVerifyTab(which){
   document.getElementById('games-tab-email').className = 'verify-tab ' + (which==='email'?'on':'off');
   document.getElementById('games-tab-old').className = 'verify-tab ' + (which==='old'?'on':'off');
 }
-var PLANS = [
-  { id: 'trial', name: '1 小時免費試玩', price: 0, unit: '/ 1 小時 x 3次', label: '1 小時免費試玩 x 3次' },
-  { id: 'monthly', name: '玩遊戲', price: 58, unit: '/ 月', label: '玩遊戲 $58 / 月' },
-  { id: 'pack3', name: '遊戲 + 老師 3 鐘', price: 148, unit: '/ 3 鐘 + 3 題', label: '遊戲 3 鐘 + WhatsApp 解 3 題 $148', homework: 3 },
-  { id: 'camp7', name: '7 天衝刺營', price: 350, unit: '/ 7 天', label: '7 天衝刺營 $350', homework: 7 }
-];
-var PLANS_BY_ID = {};
-for (var pi = 0; pi < PLANS.length; pi++) { PLANS_BY_ID[PLANS[pi].id] = PLANS[pi]; }
+var PLANS = [ { id: 'trial', name: '1 小時免費試玩', price: 0, unit: '/ 1 小時 x 3次', label: '1 小時免費試玩 x 3次' }, { id: 'monthly', name: '玩遊戲', price: 58, unit: '/ 月', label: '玩遊戲 $58 / 月' }, { id: 'pack3', name: '遊戲 + 老師 3 鐘', price: 148, unit: '/ 3 鐘 + 3 題', label: '遊戲 3 鐘 + WhatsApp 解 3 題 $148', homework: 3 }, { id: 'camp7', name: '7 天衝刺營', price: 350, unit: '/ 7 天', label: '7 天衝刺營 $350', homework: 7 } ];
+var PLANS_BY_ID = {}; for (var pi = 0; pi < PLANS.length; pi++) { PLANS_BY_ID[PLANS[pi].id] = PLANS[pi]; }
 function getPlan(id) { return PLANS_BY_ID[id] || PLANS[0]; }
-function isPaidPlan() {
-  if (!state) return false;
-  var p = state.plan;
-  if (p === 'monthly' || p === 'pack3' || p === 'camp7') {
-    var start = Number(localStorage.getItem('paid_start_' + p) || 0);
-    if (!start) return false;
-    var exp = Number(localStorage.getItem('paid_exp_' + p) || 0);
-    if (exp && Date.now() > exp) return false;
-    return true;
-  }
-  return false;
-}
+function isPaidPlan() { if (!state) return false; var p = state.plan; if (p === 'monthly' || p === 'pack3' || p === 'camp7') { var start = Number(localStorage.getItem('paid_start_' + p) || 0); if (!start) return false; var exp = Number(localStorage.getItem('paid_exp_' + p) || 0); if (exp && Date.now() > exp) return false; return true; } return false; }
 function isUnlockedAll() { if (isPaidPlan()) return true; if (isTrySessionActive()) return true; return false; }
 const GAMES = [
     { id: 'az-shadow-match', name: 'A-Z幼兒字母影子配對遊戲', emoji: 'Meta_AI_tmp_a_20261203_221119.png', partner: 'Phonics Shadow Lab', desc: '觀察英文字母輪廓與影子配對，訓練幼兒字母辨識力與自然拼讀基礎，點擊前往遊玩即可賺取積分。', url: 'https://mayng0702.github.io/matched_image/' },
@@ -410,59 +401,13 @@ const GAMES = [
     { id: 'car-racing-matching', name: '賽車-賽車對對碰', emoji: 'Meta_AI_kitty7_car_20261203_233656.png', partner: 'Driving', desc: '極速賽車配對衝刺挑戰，答對配對題目為賽車加速衝線，立即前往體驗儲分！', url: 'https://mayng0702.github.io/car_matching' }
 ];
 var selectedGameId = null;
-function playGame(index) {
-  if (index !== 0 && !isUnlockedAll()) { showToast('🔒 呢款仲上鎖！免費版要待確認解鎖碼後，才解鎖 15 款 1 小時！'); openCodeModal(); return; }
-  openGameModal(GAMES[index].id);
-}
-function openGameModal(gameId) {
-  var game = GAMES.find(function(g){ return g.id === gameId; });
-  if (!game) return;
-  selectedGameId = gameId;
-  var iconEl = document.getElementById('modal-game-icon');
-  if (game.emoji && game.emoji.endsWith('.png')) { iconEl.innerHTML = '<img src="' + game.emoji + '" alt="' + game.name + '" style="width:100%;height:100%;object-fit:contain;">'; } else { iconEl.textContent = game.emoji || '🎮'; }
-  document.getElementById('modal-game-title').textContent = game.name;
-  document.getElementById('modal-game-partner').textContent = '合作平台：' + (game.partner || '');
-  document.getElementById('modal-game-desc').textContent = game.desc || '';
-  document.getElementById('modal-download-btn').textContent = '前往遊戲 (+' + gamePts() + ' points)';
-  var modal = document.getElementById('game-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
-}
+function playGame(index) { if (index !== 0 && !isUnlockedAll()) { showToast('🔒 呢款仲上鎖！免費版要待確認解鎖碼後，才解鎖 15 款 1 小時！'); openCodeModal(); return; } openGameModal(GAMES[index].id); }
+function openGameModal(gameId) { var game = GAMES.find(function(g){ return g.id === gameId; }); if (!game) return; selectedGameId = gameId; var iconEl = document.getElementById('modal-game-icon'); if (game.emoji && game.emoji.endsWith('.png')) { iconEl.innerHTML = '<img src="' + game.emoji + '" alt="' + game.name + '" style="width:100%;height:100%;object-fit:contain;">'; } else { iconEl.textContent = game.emoji || '🎮'; } document.getElementById('modal-game-title').textContent = game.name; document.getElementById('modal-game-partner').textContent = '合作平台：' + (game.partner || ''); document.getElementById('modal-game-desc').textContent = game.desc || ''; document.getElementById('modal-download-btn').textContent = '前往遊戲 (+' + gamePts() + ' points)'; var modal = document.getElementById('game-modal'); modal.classList.remove('hidden'); modal.classList.add('flex'); }
 function closeGameModal() { var modal = document.getElementById('game-modal'); modal.classList.add('hidden'); modal.classList.remove('flex'); selectedGameId = null; }
-function confirmDownloadRedirect() {
-  var game = GAMES.find(function(g){ return g.id === selectedGameId; }); if (!game) return;
-  var earned = addPoints('玩遊戲：' + game.name, gamePts());
-  try { window.open(game.url, '_blank', 'noopener,noreferrer'); } catch (err) {}
-  closeGameModal(); showToast('🎉 已前往 ' + game.name + '，已獲得 +' + earned + ' points！');
-}
-function getPlanRemaining() {
-  var planId = state.plan || 'trial';
-  if (isPaidPlan()) {
-    var start = Number(localStorage.getItem('paid_start_' + planId) || 0); var exp = Number(localStorage.getItem('paid_exp_' + planId) || 0); var total = exp - start; var leftMs = Math.max(0, exp - Date.now()); var pct = total > 0 ? Math.round(leftMs / total * 100) : 0; var startStr = start ? new Date(start).toLocaleString() : ''; var expStr = exp ? new Date(exp).toLocaleString() : '';
-    if (planId === 'monthly') { var ld = Math.max(0, Math.ceil(leftMs / 86400000)); return { name: '玩遊戲 $58 / 月', left: '仲剩 ' + ld + ' 日', detail: '15 款全開 • 每日任玩', expiry: '到期：' + expStr, pct: pct, started: '開始計時：' + startStr + '（確認付款嗰刻開始計）' }; }
-    if (planId === 'pack3') { var sl = Number(localStorage.getItem('pack3_sessions_left') || 0); var ld2 = Math.max(0, Math.ceil(leftMs / 86400000)); return { name: '遊戲 + 老師 3 鐘 $148', left: '仲剩 ' + sl + ' 個鐘', detail: '仲有 ' + sl + ' 鐘遊戲 • 仲有 ' + state.homeworkLeft + ' 題功課', expiry: '到期：' + expStr + ' • 仲剩 ' + ld2 + ' 日到期', pct: Math.round(sl / 3 * 100), started: '開始計時：' + startStr + '（確認付款嗰刻開始計 14 日）' }; }
-    if (planId === 'camp7') { var ld3 = Math.max(0, Math.ceil(leftMs / 86400000)); return { name: '7 天衝刺營 $350', left: '仲剩 ' + ld3 + ' 日', detail: '每日 WhatsApp 解 1 題 • 仲有 ' + state.homeworkLeft + ' 題功課 • 15 款全開', expiry: '到期：' + expStr, pct: pct, started: '開始計時：' + startStr + '（確認付款嗰刻開始計 7 日）' }; }
-  }
-  if (planId === 'monthly' || planId === 'pack3' || planId === 'camp7') return { name: getPlan(planId).label, left: '待確認付款，未開始計時', detail: 'FPS / PayMe 付款後，輸入確認碼，確認嗰刻先開始計時', expiry: '', pct: 0, started: '未開始計時' };
-  var used = getTryUsed(); var leftSec = getTryLeftSec();
-  if (isTrySessionActive()) { var mm = Math.floor(leftSec / 60); var ss = leftSec % 60; return { name: '免費版', left: '仲剩 ' + mm + ' 分 ' + ss + ' 秒', detail: '第 ' + used + ' / 3 次試玩進行中 • 15 款已解鎖 • 仲有 ' + (TRY_MAX_USES - used) + ' 次', expiry: '呢次到期：' + new Date(getTryEnd()).toLocaleTimeString(), pct: Math.round(leftSec / 3600 * 100), started: '' }; }
-  if (isTryUsedUp()) return { name: '免費版', left: '3 次用晒', detail: '免費試玩已用完，請買會員繼續玩', expiry: '', pct: 0, started: '' };
-  if (used > 0) return { name: '免費版', left: '仲有 ' + (TRY_MAX_USES - used) + ' 次', detail: '已用 ' + used + ' / 3 次 • 一開始只有第 1 款已解鎖', expiry: '', pct: Math.round((TRY_MAX_USES - used) / 3 * 100), started: '' };
-  return { name: '免費版', left: '仲有 3 次', detail: '一開始只有第 1 款已解鎖 • 其餘 14 款上鎖', expiry: '', pct: 100, started: '' };
-}
-function getCurrentVersionText() {
-  if (isPaidPlan()) return { type: '👑 付費版', plan: getPlan(state.plan).label, status: '已確認付款 • 計時進行中 • 15 款已永久解鎖' };
-  if (state.plan && state.plan !== 'trial') return { type: '⏳ 待確認付款', plan: getPlan(state.plan).label, status: '已登記，未確認付款，計時未開始 • 只有第 1 款已解鎖' };
-  if (isTrySessionActive()) return { type: '🆓 免費版（試玩中）', plan: '免費版 • 第 ' + getTryUsed() + ' / 3 次', status: '解鎖碼已確認 • 15 款已解鎖 1 小時' };
-  if (isTryUsedUp()) return { type: '🆓 免費版（已用完）', plan: '免費版 • 3 次用晒', status: '免費次數已用完，請買會員' };
-  return { type: '🆓 免費版', plan: '免費版 • 仲有 ' + (TRY_MAX_USES - getTryUsed()) + ' 次', status: '一開始只有第 1 款已解鎖，其餘 14 款上鎖' };
-}
-function trialText() {
-  if (isPaidPlan()) { var exp = Number(localStorage.getItem('paid_exp_' + state.plan) || 0); var days = Math.ceil((exp - Date.now()) / 86400000); return '👑 ' + state.ref + ' • ' + getPlan(state.plan).label + ' • 仲有 ' + days + ' 日'; }
-  var used = getTryUsed();
-  if (isTrySessionActive()) return '🎁 第 ' + used + ' 次試玩仲有 ' + getTryLeftMin() + ' 分鐘 • 仲有 ' + (TRY_MAX_USES - used) + ' 次';
-  if (isTryUsedUp()) return '🎁 3 次免費試玩已用完，請買會員';
-  if (used > 0) return '🎁 第 ' + used + ' 次試玩已完 • 仲有 ' + (TRY_MAX_USES - used) + ' 次 • 14 款已重新上鎖';
-  return '🎁 1 小時免費試玩 x 3 次 • 仲有 ' + (TRY_MAX_USES - used) + ' 次 • 只有第 1 款已解鎖';
-}
+function confirmDownloadRedirect() { var game = GAMES.find(function(g){ return g.id === selectedGameId; }); if (!game) return; var earned = addPoints('玩遊戲：' + game.name, gamePts()); try { window.open(game.url, '_blank', 'noopener,noreferrer'); } catch (err) {} closeGameModal(); showToast('🎉 已前往 ' + game.name + '，已獲得 +' + earned + ' points！'); }
+function getPlanRemaining() { var planId = state.plan || 'trial'; if (isPaidPlan()) { var start = Number(localStorage.getItem('paid_start_' + planId) || 0); var exp = Number(localStorage.getItem('paid_exp_' + planId) || 0); var total = exp - start; var leftMs = Math.max(0, exp - Date.now()); var pct = total > 0 ? Math.round(leftMs / total * 100) : 0; var startStr = start ? new Date(start).toLocaleString() : ''; var expStr = exp ? new Date(exp).toLocaleString() : ''; if (planId === 'monthly') { var ld = Math.max(0, Math.ceil(leftMs / 86400000)); return { name: '玩遊戲 $58 / 月', left: '仲剩 ' + ld + ' 日', detail: '15 款全開 • 每日任玩', expiry: '到期：' + expStr, pct: pct, started: '開始計時：' + startStr + '（確認付款嗰刻開始計）' }; } if (planId === 'pack3') { var sl = Number(localStorage.getItem('pack3_sessions_left') || 0); var ld2 = Math.max(0, Math.ceil(leftMs / 86400000)); return { name: '遊戲 + 老師 3 鐘 $148', left: '仲剩 ' + sl + ' 個鐘', detail: '仲有 ' + sl + ' 鐘遊戲 • 仲有 ' + state.homeworkLeft + ' 題功課', expiry: '到期：' + expStr + ' • 仲剩 ' + ld2 + ' 日到期', pct: Math.round(sl / 3 * 100), started: '開始計時：' + startStr + '（確認付款嗰刻開始計 14 日）' }; } if (planId === 'camp7') { var ld3 = Math.max(0, Math.ceil(leftMs / 86400000)); return { name: '7 天衝刺營 $350', left: '仲剩 ' + ld3 + ' 日', detail: '每日 WhatsApp 解 1 題 • 仲有 ' + state.homeworkLeft + ' 題功課 • 15 款全開', expiry: '到期：' + expStr, pct: pct, started: '開始計時：' + startStr + '（確認付款嗰刻開始計 7 日）' }; } } if (planId === 'monthly' || planId === 'pack3' || planId === 'camp7') return { name: getPlan(planId).label, left: '待確認付款，未開始計時', detail: 'FPS / PayMe 付款後，輸入確認碼，確認嗰刻先開始計時', expiry: '', pct: 0, started: '未開始計時' }; var used = getTryUsed(); var leftSec = getTryLeftSec(); if (isTrySessionActive()) { var mm = Math.floor(leftSec / 60); var ss = leftSec % 60; return { name: '免費版', left: '仲剩 ' + mm + ' 分 ' + ss + ' 秒', detail: '第 ' + used + ' / 3 次試玩進行中 • 15 款已解鎖 • 仲有 ' + (TRY_MAX_USES - used) + ' 次', expiry: '呢次到期：' + new Date(getTryEnd()).toLocaleTimeString(), pct: Math.round(leftSec / 3600 * 100), started: '' }; } if (isTryUsedUp()) return { name: '免費版', left: '3 次用晒', detail: '免費試玩已用完，請買會員繼續玩', expiry: '', pct: 0, started: '' }; if (used > 0) return { name: '免費版', left: '仲有 ' + (TRY_MAX_USES - used) + ' 次', detail: '已用 ' + used + ' / 3 次 • 一開始只有第 1 款已解鎖', expiry: '', pct: Math.round((TRY_MAX_USES - used) / 3 * 100), started: '' }; return { name: '免費版', left: '仲有 3 次', detail: '一開始只有第 1 款已解鎖 • 其餘 14 款上鎖', expiry: '', pct: 100, started: '' }; }
+function getCurrentVersionText() { if (isPaidPlan()) return { type: '👑 付費版', plan: getPlan(state.plan).label, status: '已確認付款 • 計時進行中 • 15 款已永久解鎖' }; if (state.plan && state.plan !== 'trial') return { type: '⏳ 待確認付款', plan: getPlan(state.plan).label, status: '已登記，未確認付款，計時未開始 • 只有第 1 款已解鎖' }; if (isTrySessionActive()) return { type: '🆓 免費版（試玩中）', plan: '免費版 • 第 ' + getTryUsed() + ' / 3 次', status: '解鎖碼已確認 • 15 款已解鎖 1 小時' }; if (isTryUsedUp()) return { type: '🆓 免費版（已用完）', plan: '免費版 • 3 次用晒', status: '免費次數已用完，請買會員' }; return { type: '🆓 免費版', plan: '免費版 • 仲有 ' + (TRY_MAX_USES - getTryUsed()) + ' 次', status: '一開始只有第 1 款已解鎖，其餘 14 款上鎖' }; }
+function trialText() { if (isPaidPlan()) { var exp = Number(localStorage.getItem('paid_exp_' + state.plan) || 0); var days = Math.ceil((exp - Date.now()) / 86400000); return '👑 ' + state.ref + ' • ' + getPlan(state.plan).label + ' • 仲有 ' + days + ' 日'; } var used = getTryUsed(); if (isTrySessionActive()) return '🎁 第 ' + used + ' 次試玩仲有 ' + getTryLeftMin() + ' 分鐘 • 仲有 ' + (TRY_MAX_USES - used) + ' 次'; if (isTryUsedUp()) return '🎁 3 次免費試玩已用完，請買會員'; if (used > 0) return '🎁 第 ' + used + ' 次試玩已完 • 仲有 ' + (TRY_MAX_USES - used) + ' 次 • 14 款已重新上鎖'; return '🎁 1 小時免費試玩 x 3 次 • 仲有 ' + (TRY_MAX_USES - used) + ' 次 • 只有第 1 款已解鎖'; }
 var gamePage = 0; var PAGE_SIZE = 8;
 var REWARDS = [ { id: 'english', name: '英文', emoji: '🇬🇧', cost: 5000, desc: '點讀、文法、作文點開頭' }, { id: 'chinese', name: '中文', emoji: '🇭🇰', cost: 5000, desc: '中文點讀、粵語發音' }, { id: 'coding', name: '編程', emoji: '💻', cost: 5000, desc: 'Code 點解錯、點解跑唔到' }, { id: 'other', name: '其他功課查詢（上門補習）', emoji: '💬', cost: 5000, desc: '其他功課查詢，可約上門補習' } ];
 var CAMP = ['A - Apple', 'B - Ball', 'C - Cat', 'D - Dog', 'E - Egg', 'F - Fish', 'G - Grapes'];
@@ -477,218 +422,28 @@ function sharePts() { return RULES.baseShare * mult(); }
 function showToast(m) { var t = document.getElementById('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(window._tt); window._tt = setTimeout(function() { t.classList.add('hidden'); }, 3200); }
 function openCodeModal() { document.getElementById('code-modal').classList.remove('hidden'); updateTryUI(); }
 function closeCodeModal() { document.getElementById('code-modal').classList.add('hidden'); }
-async function checkCode(code) {
-  code = (code || '').trim().toUpperCase();
-  if (!code) { showToast('請輸入解鎖碼'); return false; }
-  if (isPaidPlan()) { showToast('會員已永久解鎖 15 款，唔使再打解鎖碼！'); closeCodeModal(); return true; }
-  if (code.indexOf('PAY') === 0) {
-    var okPay = await confirmPaymentWithCode(code);
-    return okPay;
-  }
-  if (isTrySessionActive()) { showToast('已經解鎖緊！第 ' + getTryUsed() + ' / 3 次，仲有 ' + getTryLeftMin() + ' 分鐘，唔使再打！'); closeCodeModal(); switchTab('games'); return true; }
-  if (isTryUsedUp()) { updateTryUI(); showToast('解鎖碼 3 次用晒，請買會員繼續玩！'); switchTab('pricing'); return false; }
-  if (code.indexOf('TRY') !== 0) { showToast('碼格式唔啱，應係 TRY-XXXX / PAY148-XXXX，請問人員攞一人一碼。'); return false; }
-  showToast('驗證緊解鎖碼，請稍候...');
-  var res = await verifyCodeWithBackend(code);
-  if (!res.ok) { showToast(res.msg || '碼唔啱！請問人員攞正確嘅一人一碼，入錯唔扣次數。'); return false; }
-  var used = startTrySession(); saveAll(); renderAll(); closeCodeModal(); updateTryUI(); showToast('確認成功！第 ' + used + ' / 3 次，15 款已解鎖 1 小時！仲有 ' + (TRY_MAX_USES - used) + ' 次'); switchTab('games'); return true;
-}
+async function checkCode(code) { code = (code || '').trim().toUpperCase(); if (!code) { showToast('請輸入解鎖碼'); return false; } if (isPaidPlan()) { showToast('會員已永久解鎖 15 款，唔使再打解鎖碼！'); closeCodeModal(); return true; } if (code.indexOf('PAY') === 0) { var okPay = await confirmPaymentWithCode(code); return okPay; } if (isTrySessionActive()) { showToast('已經解鎖緊！第 ' + getTryUsed() + ' / 3 次，仲有 ' + getTryLeftMin() + ' 分鐘，唔使再打！'); closeCodeModal(); switchTab('games'); return true; } if (isTryUsedUp()) { updateTryUI(); showToast('解鎖碼 3 次用晒，請買會員繼續玩！'); switchTab('pricing'); return false; } if (code.indexOf('TRY') !== 0) { showToast('碼格式唔啱，應係 TRY-XXXX / PAY148-XXXX，請問人員攞一人一碼。'); return false; } showToast('驗證緊解鎖碼，請稍候...'); var res = await verifyCodeWithBackend(code); if (!res.ok) { showToast(res.msg || '碼唔啱！請問人員攞正確嘅一人一碼，入錯唔扣次數。'); return false; } var used = startTrySession(); saveAll(); renderAll(); closeCodeModal(); updateTryUI(); showToast('確認成功！第 ' + used + ' / 3 次，15 款已解鎖 1 小時！仲有 ' + (TRY_MAX_USES - used) + ' 次'); switchTab('games'); return true; }
 function submitUnlockCode() { checkCode(document.getElementById('unlock-code-input').value); }
 function submitUnlockCodeFromHome() { checkCode(document.getElementById('home-code-input').value); }
 function submitUnlockCodeFromGames() { checkCode(document.getElementById('games-code-input').value); }
-function updateTryUI() {
-  var used = getTryUsed(); var left = TRY_MAX_USES - used; var active = isTrySessionActive(); var usedUp = isTryUsedUp(); var msg = '';
-  if (isPaidPlan()) msg = '👑 付費會員已永久解鎖 15 款';
-  else if (active) msg = '🎉 第 ' + used + ' / 3 次試玩進行中，仲有 ' + getTryLeftMin() + ' 分鐘，15 款已解鎖';
-  else if (usedUp) msg = '❌ 解鎖碼 3 次用晒，請買會員繼續玩';
-  else if (used > 0) msg = '🔒 已用 ' + used + ' / 3 次，仲有 ' + left + ' 次 • 一開始只開第 1 款';
-  else msg = '🔒 一開始只有第 1 款已解鎖，其餘 14 款上鎖，要打解鎖碼先開';
-  var ids = ['modal-try-text', 'home-try-text', 'games-try-text'];
-  for (var i = 0; i < ids.length; i++) { var el = document.getElementById(ids[i]); if (el) el.textContent = msg; }
-  var banner = document.getElementById('try-count-banner'); if (banner) banner.textContent = msg;
-  var pt = document.getElementById('profile-try'); if (pt) pt.textContent = msg;
-  var disabled = usedUp && !active && !isPaidPlan();
-  var pairs = [['unlock-code-input', 'modal-unlock-btn'], ['home-code-input', 'home-unlock-btn'], ['games-code-input', 'games-unlock-btn']];
-  for (var j = 0; j < pairs.length; j++) { var inp = document.getElementById(pairs[j][0]); var btn = document.getElementById(pairs[j][1]); if (inp) { inp.disabled = disabled; if (disabled) inp.placeholder = '3 次用晒，請買會員'; } if (btn) btn.disabled = disabled; }
-  var ub = document.getElementById('home-usedup-btn'); if (ub) ub.classList.toggle('hidden', !disabled);
-  var lb = document.getElementById('locked-banner-games'); if (lb) lb.style.display = isUnlockedAll() ? 'none' : 'block';
-}
-function choosePlan(id) {
-  var plan = getPlan(id); localStorage.setItem('chosen_plan', id); state.plan = id;
-  if (id === 'trial') { showToast('已登記免費試玩！一開始只有第 1 款開咗，請 WhatsApp 聯絡人員攞一人一碼，確認後先解鎖 15 款！'); setTimeout(openCodeModal, 800); return; }
-  state.pendingPlan = id; state.pendingHomework = plan.homework || 0; saveAll(); renderAll();
-  var txt = document.getElementById('pending-text');
-  if(txt) txt.textContent = '你已登記：' + plan.label + '。請先 FPS / PayMe 付款，截圖 WhatsApp 俾我哋，確認收到錢，我哋先會俾你一人一碼 PAY-XXXX。未確認之前，功課題數係 0，計時未開始。';
-  var box = document.getElementById('pending-box'); if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
-  showToast('已登記 ' + plan.label + '，請去下面「待付款確認」付款，確認後先有 PAY 碼！');
-  var extra = '';
-  if (id === 'pack3') extra = '\n\n我買咗 $148 / 3 鐘 + WhatsApp 解 3 題功課，我已付款，截圖如下';
-  if (id === 'camp7') extra = '\n\n我買咗 7 天衝刺營 $350，我已付款，截圖如下';
-  if (id === 'monthly') extra = '\n\n我買咗 $58 / 月玩遊戲，我已付款，截圖如下，請確認';
-  var msg = 'Hi! 我想預約：' + plan.name + ' $' + plan.price + plan.unit + '\n小朋友名：' + (state.name || '') + '\n想學：英文 / 中文 / 編程教學 / 其他功課查詢（上門補習） (NCS)' + extra + '\n\n回覆時間：' + REPLY_TIME;
-  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
-}
-async function confirmPaymentWithCode(code){
-  code = (code || '').trim().toUpperCase();
-  if(!code) return false;
-  if(code.indexOf('PAY') !== 0){ showToast('確認碼格式唔啱，應係 PAYxxx-XXXX'); return false; }
-  showToast('驗證緊付款確認碼，請稍候...');
-  var res = await verifyCodeWithBackend(code);
-  if (!res.ok) { showToast(res.msg || '確認碼唔啱！請問老師攞正確確認碼。'); return false; }
-  var map = { 'PAY58': 'monthly', 'PAY148': 'pack3', 'PAY350': 'camp7' };
-  var expectPlan = map[res.plan];
-  if (!expectPlan) { showToast('確認碼 Plan 唔啱，請問老師攞正確碼'); return false; }
-  if (state.pendingPlan && state.pendingPlan !== expectPlan) {
-    showToast('呢個確認碼係俾 ' + getPlan(expectPlan).label + ' 用，唔係你而家揀嘅 ' + getPlan(state.pendingPlan).label + '！已自動轉去正確計劃。');
-  }
-  state.pendingPlan = expectPlan;
-  var plan = getPlan(expectPlan); var now = Date.now();
-  if (expectPlan === 'monthly') { state.exp = now + 30 * 86400000; localStorage.setItem('paid_start_monthly', String(now)); localStorage.setItem('paid_exp_monthly', String(state.exp)); }
-  if (expectPlan === 'pack3') { state.homeworkLeft = (state.homeworkLeft || 0) + 3; state.homeworkExpiry = now + 14 * 86400000; state.exp = state.homeworkExpiry; localStorage.setItem('paid_start_pack3', String(now)); localStorage.setItem('paid_exp_pack3', String(state.exp)); localStorage.setItem('pack3_sessions_left', '3'); }
-  if (expectPlan === 'camp7') { state.vipUntil = now + 7 * 86400000; state.homeworkLeft = 7; state.homeworkExpiry = now + 7 * 86400000; state.exp = now + 7 * 86400000; localStorage.setItem('paid_start_camp7', String(now)); localStorage.setItem('paid_exp_camp7', String(state.exp)); }
-  state.plan = expectPlan; var added = state.pendingHomework || plan.homework || 0; state.pendingPlan = ''; state.pendingHomework = 0; saveAll(); renderAll(); updateProfileTimer(); closeCodeModal();
-  showToast('✅ 確認付款成功！計時已開始！已加 ' + (added > 0 ? added + ' 題功課' : plan.label) + ' + 永久解鎖 15 款！');
-  var pc = document.getElementById('payment-code'); if(pc) pc.value = '';
-  switchTab('profile'); return true;
-}
-async function confirmPayment() {
-  var code = (document.getElementById('payment-code').value || '').trim().toUpperCase();
-  if (!code) { showToast('請輸入確認碼，例如 PAY148-XXXX'); return; }
-  await confirmPaymentWithCode(code);
-}
-function askHomework() {
-  if (state.pendingPlan) { showToast('你仲有待確認付款嘅訂單，未確認之前題數係 0！請去首頁下面「待付款確認」入 PAY 碼確認。'); switchTab('home'); var b=document.getElementById('pending-box'); if(b) b.scrollIntoView({behavior:'smooth'}); return; }
-  if (state.homeworkLeft <= 0) { showToast('你冇剩低嘅功課題數啦，去付款頁買 $148 / $350，確認付款後先會加數！'); switchTab('pricing'); return; }
-  var today = new Date().toDateString();
-  if (state.lastHomeworkDate === today) { showToast('今日已經問咗 1 題啦，聽日先可以再問！'); return; }
-  if (state.homeworkExpiry && Date.now() > state.homeworkExpiry) { state.homeworkLeft = 0; saveAll(); renderAll(); showToast('你嘅功課題數已過期，請重新買！'); return; }
-  state.homeworkLeft--; state.lastHomeworkDate = today; saveAll(); renderAll();
-  var msg = 'Hi! 我係 ' + state.ref + '，我想用功課題數問功課，我仲有 ' + state.homeworkLeft + ' 題。\n\n回覆時間：' + REPLY_TIME;
-  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
-}
+function updateTryUI() { var used = getTryUsed(); var left = TRY_MAX_USES - used; var active = isTrySessionActive(); var usedUp = isTryUsedUp(); var msg = ''; if (isPaidPlan()) msg = '👑 付費會員已永久解鎖 15 款'; else if (active) msg = '🎉 第 ' + used + ' / 3 次試玩進行中，仲有 ' + getTryLeftMin() + ' 分鐘，15 款已解鎖'; else if (usedUp) msg = '❌ 解鎖碼 3 次用晒，請買會員繼續玩'; else if (used > 0) msg = '🔒 已用 ' + used + ' / 3 次，仲有 ' + left + ' 次 • 一開始只開第 1 款'; else msg = '🔒 一開始只有第 1 款已解鎖，其餘 14 款上鎖，要打解鎖碼先開'; var ids = ['modal-try-text', 'home-try-text', 'games-try-text']; for (var i = 0; i < ids.length; i++) { var el = document.getElementById(ids[i]); if (el) el.textContent = msg; } var banner = document.getElementById('try-count-banner'); if (banner) banner.textContent = msg; var pt = document.getElementById('profile-try'); if (pt) pt.textContent = msg; var disabled = usedUp && !active && !isPaidPlan(); var pairs = [['unlock-code-input', 'modal-unlock-btn'], ['home-code-input', 'home-unlock-btn'], ['games-code-input', 'games-unlock-btn']]; for (var j = 0; j < pairs.length; j++) { var inp = document.getElementById(pairs[j][0]); var btn = document.getElementById(pairs[j][1]); if (inp) { inp.disabled = disabled; if (disabled) inp.placeholder = '3 次用晒，請買會員'; } if (btn) btn.disabled = disabled; } var ub = document.getElementById('home-usedup-btn'); if (ub) ub.classList.toggle('hidden', !disabled); var lb = document.getElementById('locked-banner-games'); if (lb) lb.style.display = isUnlockedAll() ? 'none' : 'block'; }
+function choosePlan(id) { var plan = getPlan(id); localStorage.setItem('chosen_plan', id); state.plan = id; if (id === 'trial') { showToast('已登記免費試玩！一開始只有第 1 款開咗，請 WhatsApp 聯絡人員攞一人一碼，確認後先解鎖 15 款！'); setTimeout(openCodeModal, 800); return; } state.pendingPlan = id; state.pendingHomework = plan.homework || 0; saveAll(); renderAll(); var txt = document.getElementById('pending-text'); if(txt) txt.textContent = '你已登記：' + plan.label + '。請先 FPS / PayMe 付款，截圖 WhatsApp 俾我哋，確認收到錢，我哋先會俾你一人一碼 PAY-XXXX。未確認之前，功課題數係 0，計時未開始。'; var box = document.getElementById('pending-box'); if(box) box.scrollIntoView({behavior:'smooth', block:'center'}); showToast('已登記 ' + plan.label + '，請去下面「待付款確認」付款，確認後先有 PAY 碼！'); var extra = ''; if (id === 'pack3') extra = '\n\n我買咗 $148 / 3 鐘 + WhatsApp 解 3 題功課，我已付款，截圖如下'; if (id === 'camp7') extra = '\n\n我買咗 7 天衝刺營 $350，我已付款，截圖如下'; if (id === 'monthly') extra = '\n\n我買咗 $58 / 月玩遊戲，我已付款，截圖如下，請確認'; var msg = 'Hi! 我想預約：' + plan.name + ' $' + plan.price + plan.unit + '\n小朋友名：' + (state.name || '') + '\n想學：英文 / 中文 / 編程教學 / 其他功課查詢（上門補習） (NCS)' + extra + '\n\n回覆時間：' + REPLY_TIME; window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank'); }
+async function confirmPaymentWithCode(code){ code = (code || '').trim().toUpperCase(); if(!code) return false; if(code.indexOf('PAY') !== 0){ showToast('確認碼格式唔啱，應係 PAYxxx-XXXX'); return false; } showToast('驗證緊付款確認碼，請稍候...'); var res = await verifyCodeWithBackend(code); if (!res.ok) { showToast(res.msg || '確認碼唔啱！請問老師攞正確確認碼。'); return false; } var map = { 'PAY58': 'monthly', 'PAY148': 'pack3', 'PAY350': 'camp7' }; var expectPlan = map[res.plan]; if (!expectPlan) { showToast('確認碼 Plan 唔啱，請問老師攞正確碼'); return false; } if (state.pendingPlan && state.pendingPlan !== expectPlan) { showToast('呢個確認碼係俾 ' + getPlan(expectPlan).label + ' 用，唔係你而家揀嘅 ' + getPlan(state.pendingPlan).label + '！已自動轉去正確計劃。'); } state.pendingPlan = expectPlan; var plan = getPlan(expectPlan); var now = Date.now(); if (expectPlan === 'monthly') { state.exp = now + 30 * 86400000; localStorage.setItem('paid_start_monthly', String(now)); localStorage.setItem('paid_exp_monthly', String(state.exp)); } if (expectPlan === 'pack3') { state.homeworkLeft = (state.homeworkLeft || 0) + 3; state.homeworkExpiry = now + 14 * 86400000; state.exp = state.homeworkExpiry; localStorage.setItem('paid_start_pack3', String(now)); localStorage.setItem('paid_exp_pack3', String(state.exp)); localStorage.setItem('pack3_sessions_left', '3'); } if (expectPlan === 'camp7') { state.vipUntil = now + 7 * 86400000; state.homeworkLeft = 7; state.homeworkExpiry = now + 7 * 86400000; state.exp = now + 7 * 86400000; localStorage.setItem('paid_start_camp7', String(now)); localStorage.setItem('paid_exp_camp7', String(state.exp)); } state.plan = expectPlan; var added = state.pendingHomework || plan.homework || 0; state.pendingPlan = ''; state.pendingHomework = 0; saveAll(); renderAll(); updateProfileTimer(); closeCodeModal(); showToast('✅ 確認付款成功！計時已開始！已加 ' + (added > 0 ? added + ' 題功課' : plan.label) + ' + 永久解鎖 15 款！'); var pc = document.getElementById('payment-code'); if(pc) pc.value = ''; switchTab('profile'); return true; }
+async function confirmPayment() { var code = (document.getElementById('payment-code').value || '').trim().toUpperCase(); if (!code) { showToast('請輸入確認碼，例如 PAY148-XXXX'); return; } await confirmPaymentWithCode(code); }
+function askHomework() { if (state.pendingPlan) { showToast('你仲有待確認付款嘅訂單，未確認之前題數係 0！請去首頁下面「待付款確認」入 PAY 碼確認。'); switchTab('home'); var b=document.getElementById('pending-box'); if(b) b.scrollIntoView({behavior:'smooth'}); return; } if (state.homeworkLeft <= 0) { showToast('你冇剩低嘅功課題數啦，去付款頁買 $148 / $350，確認付款後先會加數！'); switchTab('pricing'); return; } var today = new Date().toDateString(); if (state.lastHomeworkDate === today) { showToast('今日已經問咗 1 題啦，聽日先可以再問！'); return; } if (state.homeworkExpiry && Date.now() > state.homeworkExpiry) { state.homeworkLeft = 0; saveAll(); renderAll(); showToast('你嘅功課題數已過期，請重新買！'); return; } state.homeworkLeft--; state.lastHomeworkDate = today; saveAll(); renderAll(); var msg = 'Hi! 我係 ' + state.ref + '，我想用功課題數問功課，我仲有 ' + state.homeworkLeft + ' 題。\n\n回覆時間：' + REPLY_TIME; window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank'); }
 function openPlayGame() { playGame(0); }
 function switchTab(n) { var secs = document.querySelectorAll('.tab-section'); for (var i = 0; i < secs.length; i++) { secs[i].classList.toggle('hidden', secs[i].id !== 'tab-' + n); } var btns = document.querySelectorAll('.nav-btn'); for (var j = 0; j < btns.length; j++) { var a = btns[j].dataset.tab === n; btns[j].classList.toggle('text-deep-gold', a); btns[j].classList.toggle('text-card-gray', !a); } window.scrollTo({ top: 0, behavior: 'smooth' }); renderAll(); }
 function toggleVip() { state.isVip = !state.isVip; saveAll(); renderAll(); showToast(state.isVip ? '👑 VIP 2x 已開' : '已轉標準 1x'); }
 function shareToFriends() { if (state.shareToday >= RULES.dailyShare) { showToast('今日分享已到上限'); return; } try { if (navigator.share) navigator.share({ title: '麻糬學園', text: '🌈 一齊嚟 麻糬學園 1 小時免費試玩 x 3次！', url: SHARE_URL }); } catch (e) {} state.shareToday++; var pts = addPoints('分享給朋友', sharePts()); showToast('分享成功 +' + pts + ' points！'); }
 function redeem(id) { redeemAsk(id); }
-function redeemAsk(cat) {
-  if (state.points < 5000) { showToast('仲差 ' + (5000 - state.points) + ' 分，先去分享 / 玩遊戲儲分！'); return; }
-  var last = Number(localStorage.getItem('last_ask_redeem') || 0); if (Date.now() - last < 7 * 86400000) { showToast('你今個星期已換過，下星期再嚟！'); return; }
-  state.points -= 5000; localStorage.setItem('last_ask_redeem', Date.now());
-  var label = '英文 / 中文 / 編程教學 / 其他功課查詢（上門補習）';
-  if (cat === 'english') label = '英文：點讀 / 文法 / 作文點開頭';
-  if (cat === 'chinese') label = '中文：中文點讀 / 粵語發音';
-  if (cat === 'coding') label = '編程：Code 點解錯';
-  if (cat === 'other') label = '其他功課查詢（上門補習）';
-  state.ledger.unshift({ title: '兌換：WhatsApp 問功課 1 題 (' + label + ')', points: -5000, time: new Date().toTimeString().slice(0, 5) });
-  saveAll(); renderAll();
-  var msg = 'Hi! 我用咗 5000 分換咗 WhatsApp 問功課 1 題。\n\n我想問：' + label + '\n\n回覆時間：' + REPLY_TIME;
-  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
-}
+function redeemAsk(cat) { if (state.points < 5000) { showToast('仲差 ' + (5000 - state.points) + ' 分，先去分享 / 玩遊戲儲分！'); return; } var last = Number(localStorage.getItem('last_ask_redeem') || 0); if (Date.now() - last < 7 * 86400000) { showToast('你今個星期已換過，下星期再嚟！'); return; } state.points -= 5000; localStorage.setItem('last_ask_redeem', Date.now()); var label = '英文 / 中文 / 編程教學 / 其他功課查詢（上門補習）'; if (cat === 'english') label = '英文：點讀 / 文法 / 作文點開頭'; if (cat === 'chinese') label = '中文：中文點讀 / 粵語發音'; if (cat === 'coding') label = '編程：Code 點解錯'; if (cat === 'other') label = '其他功課查詢（上門補習）'; state.ledger.unshift({ title: '兌換：WhatsApp 問功課 1 題 (' + label + ')', points: -5000, time: new Date().toTimeString().slice(0, 5) }); saveAll(); renderAll(); var msg = 'Hi! 我用咗 5000 分換咗 WhatsApp 問功課 1 題。\n\n我想問：' + label + '\n\n回覆時間：' + REPLY_TIME; window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank'); }
 function saveProfile() { state.name = document.getElementById('input-name').value.trim(); if (!state.name) { showToast('請填小朋友名'); return; } saveAll(); renderAll(); showToast('已儲存！'); }
 function nextGamePage() { var max = Math.ceil(GAMES.length / PAGE_SIZE) - 1; if (gamePage < max) gamePage++; renderAll(); }
 function prevGamePage() { if (gamePage > 0) gamePage--; renderAll(); }
-function renderGames() {
-  var ag = document.getElementById('all-games'); if (!ag) return; ag.innerHTML = '';
-  var start = gamePage * PAGE_SIZE; var slice = GAMES.slice(start, start + PAGE_SIZE); var unlocked = isUnlockedAll();
-  for (var i = 0; i < slice.length; i++) {
-    (function(g, globalIndex) {
-      var isFirst = globalIndex === 0; var canPlay = isFirst || unlocked;
-      var b = document.createElement('button'); b.className = 'card p-4 text-center' + (canPlay ? '' : ' card-locked');
-      b.onclick = function() { if (canPlay) playGame(globalIndex); else { showToast('🔒 呢款仲上鎖！免費版要待確認解鎖碼後，才解鎖 15 款 1 小時！'); openCodeModal(); } };
-      var desc = isFirst ? '✅ 已解鎖 • 即時遊玩' : (unlocked ? '✅ 已解鎖，仲有 ' + getTryLeftMin() + ' 分鐘' : '🔒 上鎖 • 要打解鎖碼先開');
-      var badge = isFirst ? '✅ 已解鎖' : (unlocked ? '✅ 已解鎖' : '🔒 上鎖');
-      var iconHtml = (g.emoji && g.emoji.endsWith('.png')) ? '<img src="' + g.emoji + '" alt="' + g.name + '" style="width:64px;height:64px;object-fit:contain;margin:0 auto;">' : '<span class="text-4xl">' + (g.emoji || '🎮') + '</span>';
-      b.innerHTML = '<div class="flex justify-center">' + iconHtml + '</div><div class="purple-text font-display font-bold mt-2">' + g.name + '</div><div class="text-card-gray text-[11px]">' + desc + '</div><div class="text-card-gray text-[11px]">' + (g.desc || '') + '</div><div class="mt-1 text-[10px] font-black ' + (canPlay ? 'text-[#00C853]' : 'text-[#FF0000]') + '">' + badge + '</div>';
-      ag.appendChild(b);
-    })(slice[i], start + i);
-  }
-  var pt = document.getElementById('game-page-text'); if (pt) pt.textContent = '第 ' + (gamePage + 1) + ' / ' + Math.ceil(GAMES.length / PAGE_SIZE) + ' 頁 • 顯示 ' + (start + 1) + '-' + Math.min(start + PAGE_SIZE, GAMES.length) + ' / 15 款';
-  var ub = document.getElementById('unlock-banner-games'); if (ub) { ub.classList.toggle('hidden', !unlocked); var t = document.getElementById('unlock-banner-text'); if (t) t.textContent = isPaidPlan() ? '👑 付費會員已永久解鎖 15 款！' : '🎉 確認成功！第 ' + getTryUsed() + ' / 3 次，仲有 ' + getTryLeftMin() + ' 分鐘，15 款已解鎖！'; }
-}
-function updateProfileTimer() {
-  var rem = getPlanRemaining();
-  var pn = document.getElementById('profile-plan-name'); if (pn) pn.textContent = rem.name;
-  var pl = document.getElementById('profile-plan-left'); if (pl) pl.textContent = rem.left;
-  var pd = document.getElementById('profile-plan-detail'); if (pd) pd.textContent = rem.detail;
-  var pe = document.getElementById('profile-plan-expiry'); if (pe) pe.textContent = rem.expiry;
-  var ps = document.getElementById('profile-plan-started'); if (ps) ps.textContent = rem.started || '';
-  var pb = document.getElementById('profile-plan-bar'); if (pb) pb.style.width = rem.pct + '%';
-  var pbt = document.getElementById('profile-plan-bar-text'); if (pbt) pbt.textContent = rem.pct > 0 ? '剩餘 ' + rem.pct + '%' : '已用完 / 待確認付款，未開始計時';
-  var cur = getCurrentVersionText();
-  var ct = document.getElementById('profile-current-type'); if (ct) ct.textContent = cur.type;
-  var cp = document.getElementById('profile-current-plan'); if (cp) cp.textContent = cur.plan;
-  var cs = document.getElementById('profile-current-status'); if (cs) cs.textContent = cur.status;
-  var pus = document.getElementById('profile-unlock-single');
-  if (pus) {
-    if (isPaidPlan()) { pus.textContent = '👑 付費會員已永久解鎖 15 款'; pus.style.color = '#00C853'; }
-    else if (isTrySessionActive()) { pus.textContent = '🎉 第 ' + getTryUsed() + ' / 3 次試玩，仲有 ' + getTryLeftMin() + ' 分鐘，15 款已解鎖'; pus.style.color = '#00C853'; }
-    else if (isTryUsedUp()) { pus.textContent = '❌ 3 次用晒，15 款已重新上鎖'; pus.style.color = '#FF0000'; }
-    else { pus.textContent = '🔒 只有第 1 款已解鎖，其餘 14 款上鎖'; pus.style.color = '#FF0000'; }
-  }
-}
-function renderAll() {
-  document.getElementById('home-points').textContent = state.points + ' points';
-  document.getElementById('rewards-points').textContent = state.points + ' points';
-  document.getElementById('vip-text').textContent = state.isVip ? 'VIP 2x' : '標準 1x';
-  var v2 = document.querySelector('.vip-text-2'); if (v2) v2.textContent = state.isVip ? 'VIP 2x 已開' : '標準 1x';
-  var hr = document.getElementById('header-ref');
-  if (hr) { if (isPaidPlan()) hr.textContent = '👑 會員 • ' + (state.name || state.ref); else hr.textContent = '訪客模式'; }
-  document.getElementById('profile-name').textContent = state.name || state.ref;
-  document.getElementById('profile-exp').textContent = isPaidPlan() ? ('付費到期：' + new Date(Number(localStorage.getItem('paid_exp_' + state.plan) || 0)).toLocaleDateString()) : trialText();
-  updateProfileTimer();
-  var ph = document.getElementById('profile-homework'); if (ph) ph.textContent = '💬 仲有 ' + state.homeworkLeft + ' 題 WhatsApp 解功課 ' + (state.pendingPlan ? '(待確認付款，未加數)' : '(已確認付款)');
-  var phe = document.getElementById('profile-homework-expiry'); if (phe) phe.textContent = state.homeworkExpiry ? ('到期：' + new Date(state.homeworkExpiry).toLocaleDateString() + ' • 每日最多 1 題，過期作廢') : '';
-  var ppend = document.getElementById('profile-pending'); if (ppend) ppend.textContent = state.pendingPlan ? '⏳ 待確認：' + getPlan(state.pendingPlan).label + ' • 待加 ' + state.pendingHomework + ' 題 • 未開始計時' : '';
-  var uh = document.getElementById('unlock-hint'); if (uh) uh.textContent = isUnlockedAll() ? '✅ 已經解鎖晒，唔使再打' : (isTryUsedUp() ? '3 次用晒，請買會員' : '未解鎖：只可以玩第 1 款，打解鎖碼確認後先開 15 款 1 小時');
-  var pb = document.getElementById('pending-box');
-  if (pb) {
-    if (state.pendingPlan) {
-      var pt2 = document.getElementById('pending-text');
-      if(pt2 && pt2.textContent.indexOf('你已登記') === -1) pt2.textContent = '你已登記：' + getPlan(state.pendingPlan).label + '，待加 ' + state.pendingHomework + ' 題。未確認付款之前，功課題數係 ' + state.homeworkLeft + ' 題，唔會增加，計時都未開始。請 FPS / PayMe 付款後，喺下面入 PAY-XXXX 確認。';
-      var pst = document.getElementById('pending-status');
-      if(pst) pst.textContent = '狀態：待付款確認 • 收到 PAY-XXXX 後，喺下面或上面「已有驗證碼」入碼確認';
-    } else {
-      var pt3 = document.getElementById('pending-text');
-      if(pt3 && pt3.textContent.indexOf('你已登記') !== -1) pt3.textContent = '未有待確認嘅訂單。揀 $58 / $148 / $350 再禁「寄驗證碼」，就會喺呢度出現待付款。';
-    }
-  }
-  document.getElementById('trial-banner').textContent = trialText();
-  var tlt = document.getElementById('trial-left-text'); if (tlt) tlt.textContent = (TRY_MAX_USES - getTryUsed()) > 0 ? '你仲有 ' + (TRY_MAX_USES - getTryUsed()) + ' 次免費試玩' : '3 次免費試玩已用完，請買會員';
-  var tb = document.getElementById('trial-btn'); if (tb) { tb.textContent = (TRY_MAX_USES - getTryUsed()) > 0 ? '預約免費試玩' : '試玩已用完，買會員'; tb.onclick = function() { if ((TRY_MAX_USES - getTryUsed()) > 0) choosePlan('trial'); else switchTab('pricing'); }; }
-  var earns = document.querySelectorAll('.earn-pts'); for (var e = 0; e < earns.length; e++) earns[e].textContent = gamePts();
-  var shares = document.querySelectorAll('.share-pts'); for (var s = 0; s < shares.length; s++) shares[s].textContent = sharePts();
-  var pct = Math.min(100, Math.round(state.points / 5000 * 100)); document.getElementById('rewards-bar').style.width = pct + '%';
-  document.getElementById('rewards-hint').textContent = state.points >= 5000 ? '🎉 已儲夠 5000 分，可以換問功課 1 題！' : '儲夠 5000 分換問功課，仲差 ' + (5000 - state.points) + ' 分';
-  document.getElementById('ask-progress').textContent = state.points + ' / 5000 分';
-  document.getElementById('ask-need').textContent = Math.max(0, 5000 - state.points);
-  var rb = document.getElementById('redeem-btn'); if (rb) { rb.textContent = state.points >= 5000 ? '換 1 題' : '仲差 ' + (5000 - state.points) + ' 分'; rb.style.opacity = state.points >= 5000 ? '1' : '0.6'; }
-  var cd = document.getElementById('camp-day'); if (cd) cd.textContent = '1';
-  var ct = document.getElementById('camp-task'); if (ct) ct.textContent = '今日：' + CAMP[0] + '，拍 10 秒片 WhatsApp 俾我，我幫你改發音！';
-  var ch = document.getElementById('camp-homework'); if (ch) ch.textContent = state.homeworkLeft > 0 ? '💬 今日仲有 ' + state.homeworkLeft + ' 題可以問 (已確認付款)' : (state.pendingPlan ? '💬 待確認付款，未加數，未開始計時' : '');
-  var rg = document.getElementById('rewards-grid'); rg.innerHTML = '';
-  for (var r = 0; r < REWARDS.length; r++) {
-    (function(rw) {
-      var can = state.points >= rw.cost;
-      var d = document.createElement('div'); d.className = 'card p-4 text-center';
-      d.innerHTML = '<span class="text-4xl">' + rw.emoji + '</span><h3 class="purple-text font-display font-bold mt-2">' + rw.name + '</h3><p class="text-card-gray text-[11px]">' + rw.desc + '</p><div class="purple-text font-extrabold text-xs mt-2">🪙 ' + rw.cost + ' points</div><button class="mt-2 w-full py-2 rounded-xl font-black text-xs ' + (can ? 'vibrant-btn' : 'bg-[#EDE9FE] text-card-gray') + '">' + (can ? '換 1 題' : '積分不足') + '</button>';
-      d.querySelector('button').onclick = function() { redeem(rw.id); };
-      rg.appendChild(d);
-    })(REWARDS[r]);
-  }
-  renderGames(); updateTryUI();
-  var lg = document.getElementById('ledger');
-  if (state.ledger.length) { var html = ''; for (var li = 0; li < state.ledger.length; li++) { var rec = state.ledger[li]; html += '<div class="flex justify-between text-xs bg-white border border-[#DDD6FE] rounded-xl px-2.5 py-1.5"><span class="purple-text font-bold">' + rec.title + '</span><span class="font-extrabold">' + (rec.points >= 0 ? '+' : '') + rec.points + ' pts • ' + rec.time + '</span></div>'; } lg.innerHTML = html; }
-  else { lg.innerHTML = '<p class="text-card-gray text-xs text-center py-2">未有紀錄，玩一次遊戲即加分！</p>'; }
-  var inp = document.getElementById('input-name'); if (inp && document.activeElement !== inp) inp.value = state.name || '';
-  onEmailPlanChange();
-}
-window.addEventListener('DOMContentLoaded', function() {
-  localStorage.removeItem('mochi_unlocked_all');
-  renderAll();
-  updateTryUI();
-  setInterval(updateProfileTimer, 1000);
-});
+function renderGames() { var ag = document.getElementById('all-games'); if (!ag) return; ag.innerHTML = ''; var start = gamePage * PAGE_SIZE; var slice = GAMES.slice(start, start + PAGE_SIZE); var unlocked = isUnlockedAll(); for (var i = 0; i < slice.length; i++) { (function(g, globalIndex) { var isFirst = globalIndex === 0; var canPlay = isFirst || unlocked; var b = document.createElement('button'); b.className = 'card p-4 text-center' + (canPlay ? '' : ' card-locked'); b.onclick = function() { if (canPlay) playGame(globalIndex); else { showToast('🔒 呢款仲上鎖！免費版要待確認解鎖碼後，才解鎖 15 款 1 小時！'); openCodeModal(); } }; var desc = isFirst ? '✅ 已解鎖 • 即時遊玩' : (unlocked ? '✅ 已解鎖，仲有 ' + getTryLeftMin() + ' 分鐘' : '🔒 上鎖 • 要打解鎖碼先開'); var badge = isFirst ? '✅ 已解鎖' : (unlocked ? '✅ 已解鎖' : '🔒 上鎖'); var iconHtml = (g.emoji && g.emoji.endsWith('.png')) ? '<img src="' + g.emoji + '" alt="' + g.name + '" style="width:64px;height:64px;object-fit:contain;margin:0 auto;">' : '<span class="text-4xl">' + (g.emoji || '🎮') + '</span>'; b.innerHTML = '<div class="flex justify-center">' + iconHtml + '</div><div class="purple-text font-display font-bold mt-2">' + g.name + '</div><div class="text-card-gray text-[11px]">' + desc + '</div><div class="text-card-gray text-[11px]">' + (g.desc || '') + '</div><div class="mt-1 text-[10px] font-black ' + (canPlay ? 'text-[#00C853]' : 'text-[#FF0000]') + '">' + badge + '</div>'; ag.appendChild(b); })(slice[i], start + i); } var pt = document.getElementById('game-page-text'); if (pt) pt.textContent = '第 ' + (gamePage + 1) + ' / ' + Math.ceil(GAMES.length / PAGE_SIZE) + ' 頁 • 顯示 ' + (start + 1) + '-' + Math.min(start + PAGE_SIZE, GAMES.length) + ' / 15 款'; var ub = document.getElementById('unlock-banner-games'); if (ub) { ub.classList.toggle('hidden', !unlocked); var t = document.getElementById('unlock-banner-text'); if (t) t.textContent = isPaidPlan() ? '👑 付費會員已永久解鎖 15 款！' : '🎉 確認成功！第 ' + getTryUsed() + ' / 3 次，仲有 ' + getTryLeftMin() + ' 分鐘，15 款已解鎖！'; } }
+function updateProfileTimer() { var rem = getPlanRemaining(); var pn = document.getElementById('profile-plan-name'); if (pn) pn.textContent = rem.name; var pl = document.getElementById('profile-plan-left'); if (pl) pl.textContent = rem.left; var pd = document.getElementById('profile-plan-detail'); if (pd) pd.textContent = rem.detail; var pe = document.getElementById('profile-plan-expiry'); if (pe) pe.textContent = rem.expiry; var ps = document.getElementById('profile-plan-started'); if (ps) ps.textContent = rem.started || ''; var pb = document.getElementById('profile-plan-bar'); if (pb) pb.style.width = rem.pct + '%'; var pbt = document.getElementById('profile-plan-bar-text'); if (pbt) pbt.textContent = rem.pct > 0 ? '剩餘 ' + rem.pct + '%' : '已用完 / 待確認付款，未開始計時'; var cur = getCurrentVersionText(); var ct = document.getElementById('profile-current-type'); if (ct) ct.textContent = cur.type; var cp = document.getElementById('profile-current-plan'); if (cp) cp.textContent = cur.plan; var cs = document.getElementById('profile-current-status'); if (cs) cs.textContent = cur.status; var pus = document.getElementById('profile-unlock-single'); if (pus) { if (isPaidPlan()) { pus.textContent = '👑 付費會員已永久解鎖 15 款'; pus.style.color = '#00C853'; } else if (isTrySessionActive()) { pus.textContent = '🎉 第 ' + getTryUsed() + ' / 3 次試玩，仲有 ' + getTryLeftMin() + ' 分鐘，15 款已解鎖'; pus.style.color = '#00C853'; } else if (isTryUsedUp()) { pus.textContent = '❌ 3 次用晒，15 款已重新上鎖'; pus.style.color = '#FF0000'; } else { pus.textContent = '🔒 只有第 1 款已解鎖，其餘 14 款上鎖'; pus.style.color = '#FF0000'; } } }
+function renderAll() { document.getElementById('home-points').textContent = state.points + ' points'; document.getElementById('rewards-points').textContent = state.points + ' points'; document.getElementById('vip-text').textContent = state.isVip ? 'VIP 2x' : '標準 1x'; var v2 = document.querySelector('.vip-text-2'); if (v2) v2.textContent = state.isVip ? 'VIP 2x 已開' : '標準 1x'; var hr = document.getElementById('header-ref'); if (hr) { if (isPaidPlan()) hr.textContent = '👑 會員 • ' + (state.name || state.ref); else hr.textContent = '訪客模式'; } document.getElementById('profile-name').textContent = state.name || state.ref; document.getElementById('profile-exp').textContent = isPaidPlan() ? ('付費到期：' + new Date(Number(localStorage.getItem('paid_exp_' + state.plan) || 0)).toLocaleDateString()) : trialText(); updateProfileTimer(); var ph = document.getElementById('profile-homework'); if (ph) ph.textContent = '💬 仲有 ' + state.homeworkLeft + ' 題 WhatsApp 解功課 ' + (state.pendingPlan ? '(待確認付款，未加數)' : '(已確認付款)'); var phe = document.getElementById('profile-homework-expiry'); if (phe) phe.textContent = state.homeworkExpiry ? ('到期：' + new Date(state.homeworkExpiry).toLocaleDateString() + ' • 每日最多 1 題，過期作廢') : ''; var ppend = document.getElementById('profile-pending'); if (ppend) ppend.textContent = state.pendingPlan ? '⏳ 待確認：' + getPlan(state.pendingPlan).label + ' • 待加 ' + state.pendingHomework + ' 題 • 未開始計時' : ''; var uh = document.getElementById('unlock-hint'); if (uh) uh.textContent = isUnlockedAll() ? '✅ 已經解鎖晒，唔使再打' : (isTryUsedUp() ? '3 次用晒，請買會員' : '未解鎖：只可以玩第 1 款，打解鎖碼確認後先開 15 款 1 小時'); var pb = document.getElementById('pending-box'); if (pb) { if (state.pendingPlan) { var pt2 = document.getElementById('pending-text'); if(pt2 && pt2.textContent.indexOf('你已登記') === -1) pt2.textContent = '你已登記：' + getPlan(state.pendingPlan).label + '，待加 ' + state.pendingHomework + ' 題。未確認付款之前，功課題數係 ' + state.homeworkLeft + ' 題，唔會增加，計時都未開始。請 FPS / PayMe 付款後，喺下面入 PAY-XXXX 確認。'; var pst = document.getElementById('pending-status'); if(pst) pst.textContent = '狀態：待付款確認 • 收到 PAY-XXXX 後，喺下面或上面「已有驗證碼」入碼確認'; } else { var pt3 = document.getElementById('pending-text'); if(pt3 && pt3.textContent.indexOf('你已登記') !== -1) pt3.textContent = '未有待確認嘅訂單。揀 $58 / $148 / $350 再禁「寄驗證碼」，系統會自動去 Sheet 加 Email + Gen 新 Code，再喺呢度出現待付款。'; } } document.getElementById('trial-banner').textContent = trialText(); var tlt = document.getElementById('trial-left-text'); if (tlt) tlt.textContent = (TRY_MAX_USES - getTryUsed()) > 0 ? '你仲有 ' + (TRY_MAX_USES - getTryUsed()) + ' 次免費試玩' : '3 次免費試玩已用完，請買會員'; var tb = document.getElementById('trial-btn'); if (tb) { tb.textContent = (TRY_MAX_USES - getTryUsed()) > 0 ? '預約免費試玩' : '試玩已用完，買會員'; tb.onclick = function() { if ((TRY_MAX_USES - getTryUsed()) > 0) choosePlan('trial'); else switchTab('pricing'); }; } var earns = document.querySelectorAll('.earn-pts'); for (var e = 0; e < earns.length; e++) earns[e].textContent = gamePts(); var shares = document.querySelectorAll('.share-pts'); for (var s = 0; s < shares.length; s++) shares[s].textContent = sharePts(); var pct = Math.min(100, Math.round(state.points / 5000 * 100)); document.getElementById('rewards-bar').style.width = pct + '%'; document.getElementById('rewards-hint').textContent = state.points >= 5000 ? '🎉 已儲夠 5000 分，可以換問功課 1 題！' : '儲夠 5000 分換問功課，仲差 ' + (5000 - state.points) + ' 分'; document.getElementById('ask-progress').textContent = state.points + ' / 5000 分'; document.getElementById('ask-need').textContent = Math.max(0, 5000 - state.points); var rb = document.getElementById('redeem-btn'); if (rb) { rb.textContent = state.points >= 5000 ? '換 1 題' : '仲差 ' + (5000 - state.points) + ' 分'; rb.style.opacity = state.points >= 5000 ? '1' : '0.6'; } var cd = document.getElementById('camp-day'); if (cd) cd.textContent = '1'; var ct = document.getElementById('camp-task'); if (ct) ct.textContent = '今日：' + CAMP[0] + '，拍 10 秒片 WhatsApp 俾我，我幫你改發音！'; var ch = document.getElementById('camp-homework'); if (ch) ch.textContent = state.homeworkLeft > 0 ? '💬 今日仲有 ' + state.homeworkLeft + ' 題可以問 (已確認付款)' : (state.pendingPlan ? '💬 待確認付款，未加數，未開始計時' : ''); var rg = document.getElementById('rewards-grid'); rg.innerHTML = ''; for (var r = 0; r < REWARDS.length; r++) { (function(rw) { var can = state.points >= rw.cost; var d = document.createElement('div'); d.className = 'card p-4 text-center'; d.innerHTML = '<span class="text-4xl">' + rw.emoji + '</span><h3 class="purple-text font-display font-bold mt-2">' + rw.name + '</h3><p class="text-card-gray text-[11px]">' + rw.desc + '</p><div class="purple-text font-extrabold text-xs mt-2">🪙 ' + rw.cost + ' points</div><button class="mt-2 w-full py-2 rounded-xl font-black text-xs ' + (can ? 'vibrant-btn' : 'bg-[#EDE9FE] text-card-gray') + '">' + (can ? '換 1 題' : '積分不足') + '</button>'; d.querySelector('button').onclick = function() { redeem(rw.id); }; rg.appendChild(d); })(REWARDS[r]); } renderGames(); updateTryUI(); var lg = document.getElementById('ledger'); if (state.ledger.length) { var html = ''; for (var li = 0; li < state.ledger.length; li++) { var rec = state.ledger[li]; html += '<div class="flex justify-between text-xs bg-white border border-[#DDD6FE] rounded-xl px-2.5 py-1.5"><span class="purple-text font-bold">' + rec.title + '</span><span class="font-extrabold">' + (rec.points >= 0 ? '+' : '') + rec.points + ' pts • ' + rec.time + '</span></div>'; } lg.innerHTML = html; } else { lg.innerHTML = '<p class="text-card-gray text-xs text-center py-2">未有紀錄，玩一次遊戲即加分！</p>'; } var inp = document.getElementById('input-name'); if (inp && document.activeElement !== inp) inp.value = state.name || ''; onEmailPlanChange(); }
+window.addEventListener('DOMContentLoaded', function() { localStorage.removeItem('mochi_unlocked_all'); renderAll(); updateTryUI(); setInterval(updateProfileTimer, 1000); });
 </script>
 </body>
 </html>
