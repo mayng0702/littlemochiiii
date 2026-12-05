@@ -236,7 +236,7 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
 </div>
 <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[110] hidden bg-white text-[#4C1D95] border-2 border-[#8B5CF6] font-extrabold text-xs px-4 py-2.5 rounded-full shadow-2xl max-w-[90vw] text-center"></div>
 <script>
-var BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyn3R0bzXASxIuHkZQK_JbTVMk3MZra9AwCAtPfGDzMD4U8QxImM0yT3-OD4UgdyG6LBQ/exec';
+var BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyoCHXx9ZSlozfCopwcxEY-v9-86c4ipmp_fzCYkyA6SDSRHNerxUMgpAhSwwE9P5mijw/exec';
 var SHARE_URL = 'https://mayng0702.github.io/littlemochiiii';
 var WHATSAPP_NUMBER = '85293638593';
 var RULES = { baseGame: 50, baseShare: 150, vip: 2, standard: 1, dailyShare: 20 };
@@ -275,7 +275,7 @@ function callBackend(params){
     s.id = "mochi-jsonp-" + cb;
     s.src = BACKEND_URL + "?" + q + "&callback=" + cb + "&_=" + Date.now();
     s.onerror = function(){
-      finish({ ok:false, result:"後端連唔到，請檢查 Apps Script 係咪已重新部署 + 所有人", msg:"後端連唔到，請檢查 Apps Script 係咪已重新部署 + 所有人" });
+      finish({ ok:false, result:"後端連唔到", msg:"後端連唔到，請檢查 Apps Script 係咪已重新部署 + 所有人" });
     };
     document.body.appendChild(s);
     timer = setTimeout(function(){
