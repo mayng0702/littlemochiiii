@@ -300,32 +300,38 @@ async function showPendingForPlan(plan, email){
   var pid = payPlanToId(plan); var pl = getPlan(pid);
   state.plan = pid; state.pendingPlan = pid; state.pendingHomework = pl.homework || 0;
   localStorage.setItem('chosen_plan', pid); saveAll(); renderAll();
-  var box = document.getElementById('pending-box'); if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
-  // 1. 先叫後端：自動 Gen 碼 + 寫入 Sheet
+  var box = document.getElementById('pending-box');
+  if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
   showToast('登記緊 ' + payPlanLabel(plan) + '，正喺 Sheet 生成確認碼...');
-  var okBackend = false;
+  // ★ Fix：加 8 秒 Timeout，唔好無限等，8 秒未回就當伺服器連唔到，唔會卡死
+  var timeoutPromise = new Promise(function(res){ setTimeout(function(){ res({ ok:false, result:'伺服器連唔到', msg:'伺服器連唔到', _timeout:true }); }, 8000); });
   try{
-    var d = await callBackend({ action:'createPayOrder', email: email || '', plan: plan });
+    var d = await Promise.race([
+      callBackend({ action:'createPayOrder', email: email || '', plan: plan }),
+      timeoutPromise
+    ]);
+    console.log('createPayOrder 回覆：', d);
     var resText = d.result || d.msg || '';
     var newCode = '';
     if(resText.indexOf('OK:')===0) newCode = resText.split(':')[1];
     else if(resText.indexOf('EXISTS:')===0) newCode = resText.split(':')[1];
     if(newCode){
-      okBackend = true;
       localStorage.setItem('last_pay_code_' + plan, newCode);
       var txt = document.getElementById('pending-text');
       if(txt) txt.textContent = '你已登記：' + payPlanLabel(plan) + '，Email：' + (email || '') + '。系統已喺 Sheet「待付款訂單」自動加咗你嘅 Email + 新 Code，狀態係「待確認」。請先 FPS / PayMe 付款，截圖 WhatsApp 俾我哋，我哋確認收到錢，先會話你知呢個碼可以用。未確認之前，功課題數係 0，計時未開始。';
-      var st = document.getElementById('pending-status'); if(st) st.textContent = '狀態：待付款確認 • Sheet 已自動加咗 Email • 確認碼已生成，付款確認後先可以用';
+      var st = document.getElementById('pending-status');
+      if(st) st.textContent = '狀態：待付款確認 • Sheet 已自動加咗 Email • 確認碼已生成，付款確認後先可以用';
       showToast('已登記 ' + payPlanLabel(plan) + '，Sheet 已自動加咗 Email + 新 Code，請去 WhatsApp 付款');
     } else {
-      showToast(resText || SERVER_ERR);
-      var txt2 = document.getElementById('pending-text'); if(txt2) txt2.textContent = '登記唔到：' + (resText || SERVER_ERR);
+      // ★ 呢度會彈真正原因，唔會再淨係卡喺「生成中」
+      showToast(d._timeout ? '伺服器連唔到' : (resText || '伺服器連唔到'));
+      var txt2 = document.getElementById('pending-text');
+      if(txt2) txt2.textContent = '登記唔到：' + (resText || '伺服器連唔到') + '。請去 Apps Script 睇執行記錄，或者直接開上面嗰條 Test Link 睇。';
+      // 就算後端失敗，都唔好卡住，照樣跳 WhatsApp 等你人手處理
     }
-  }catch(e){ showToast(SERVER_ERR); }
-  // 2. 寫完 Sheet，先至跳 WhatsApp，唔好調轉
+  }catch(e){ showToast('伺服器連唔到'); }
   var msg = 'Hi! 我想買：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已登記，麻煩話我知點付 (FPS / PayMe)，付款後我會截圖俾你哋，麻煩確認後俾我 PAY 碼。\n\n回覆時間：' + REPLY_TIME;
   window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
-  return okBackend;
 }
 function askPayViaWhatsApp(){
   var plan = document.getElementById('email-plan') ? document.getElementById('email-plan').value : 'PAY58';
