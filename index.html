@@ -39,7 +39,6 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
 </head>
 <body class="cny-bg font-sans antialiased">
 <div class="corner corner-tl">☁️</div><div class="corner corner-tr">✨</div><div class="corner corner-bl">⭐</div><div class="corner corner-br">☁️</div>
-
 <div id="code-modal" class="hidden fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-5">
   <div class="bg-white rounded-3xl p-5 w-full max-w-sm space-y-3 shadow-2xl">
     <div class="text-center"><div class="text-5xl">🔓</div><h2 class="font-display font-bold text-xl purple-text mt-2">輸入解鎖碼</h2><p class="text-card-gray text-xs mt-1">人員驗證後，會 WhatsApp 俾你一人一碼<br>每次解鎖 1 小時，用完即作廢</p><p id="modal-try-text" class="purple-text text-xs font-black mt-1"></p></div>
@@ -49,12 +48,10 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
     <p class="text-[11px] text-card-gray text-center">* 一開始只有第 1 款開咗，其餘 14 款要打啱一人一碼先開<br>* 打錯唔扣次數，打啱先扣 1 次，用過即作廢</p>
   </div>
 </div>
-
 <header class="max-w-md mx-auto pt-4 px-4 flex justify-between items-center">
   <span class="text-sm font-extrabold bg-white/90 px-2.5 py-0.5 rounded-full border-2 border-white purple-text shadow">🍡 麻糬學園</span>
   <span id="header-ref" class="text-xs font-bold vibrant-btn px-2.5 py-1 rounded-full">訪客模式</span>
 </header>
-
 <main class="max-w-md mx-auto px-4 pt-1 pb-40">
 <section id="tab-home" class="tab-section animate-view space-y-4">
   <div class="text-center pt-1">
@@ -78,7 +75,6 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
     </button>
    <button onclick="switchTab('games')" class="card card-locked p-4 text-center"><span class="text-4xl">🌈</span><div class="purple-text font-display font-bold mt-2">解鎖另外 14 款</div><div class="text-card-gray text-[11px]">🔒 要打解鎖碼先開</div><div class="mt-2 vibrant-btn text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-block">輸入解鎖碼</div></button>
   </div>
-  
   <div id="unlock-box" class="card p-4 space-y-2">
     <h3 class="purple-text font-bold text-sm">🔓 免費版：輸入解鎖碼先解鎖</h3>
     <p class="text-card-gray text-xs leading-relaxed">一開始只有 <b>第 1 款已解鎖</b>，其餘 14 款上鎖 🔒<br>1. 禁「免費試玩」→ WhatsApp 聯絡我哋<br>2. 人員驗證後，會 WhatsApp 俾你一人一碼<br>3. 打啱一次 = 解鎖 15 款 1 小時，<b>最多 3 次，打錯唔扣，用過即作廢</b></p>
@@ -118,7 +114,6 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
   <div class="card p-4 flex justify-between items-center gap-3"><div><h3 class="purple-text font-display font-bold">🌈 分享好友賺積分</h3><p class="text-card-gray text-xs mt-0.5">介紹朋友試玩，儲分換問功課！</p></div><button onclick="shareToFriends()" class="vibrant-btn font-black text-xs px-3 py-2.5 rounded-xl shrink-0">分享 +<span class="share-pts">300</span></button></div>
   <div class="card p-4"><h3 class="purple-text font-bold text-sm">📅 7 天衝刺營每日功課 (第 <span id="camp-day">1</span> 日)</h3><p id="camp-task" class="text-card-gray text-xs mt-1 leading-relaxed">今日：A - Apple，拍 10 秒片 WhatsApp 俾我，我幫你改發音！</p><p id="camp-homework" class="purple-text text-xs font-bold mt-1"></p><p class="text-card-gray text-[11px] mt-1">⏰ 平日及週末 7:30pm 後統一回覆 • 每日只限 5 名</p></div>
 </section>
-
 <section id="tab-games" class="tab-section hidden animate-view space-y-4">
   <h1 class="vibrant-hero font-display font-bold text-4xl text-center">專屬遊戲</h1>
   <p class="text-center text-[#6D28D9] text-xs font-bold">15 款遊戲 • 一頁顯示 8 款 • 一開始只有第 1 款開咗，其餘 14 款上鎖</p>
@@ -150,7 +145,6 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
   </div>
   <p class="text-center text-[#6D28D9] text-[11px] font-bold">第 1 頁：1-8 款（1 款開 + 7 款鎖） • 第 2 頁：9-15 款（7 款鎖）</p>
 </section>
-
 <section id="tab-rewards" class="tab-section hidden animate-view space-y-4">
   <h1 class="vibrant-hero font-display font-bold text-4xl text-center">獎勵</h1>
   <div class="vibrant-box rounded-3xl p-4"><div id="rewards-points" class="font-display font-bold text-3xl text-white">0 points</div><div class="mt-3 bg-white/90 rounded-full h-3.5 p-0.5 overflow-hidden"><div id="rewards-bar" class="vibrant-bar h-full rounded-full" style="width:0%"></div></div><p id="rewards-hint" class="text-white text-[11px] font-black mt-2 text-center"></p></div>
@@ -165,7 +159,6 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
   </div>
   <div id="rewards-grid" class="grid grid-cols-2 gap-3.5"></div>
 </section>
-
 <section id="tab-pricing" class="tab-section hidden animate-view space-y-4">
   <div class="text-center"><h1 class="vibrant-hero font-display font-bold text-4xl">會員計劃</h1><p class="text-[#6D28D9] text-xs mt-1 font-bold">1 小時免費試玩 x 3 次 • 啱先再買 • 支援 NCS</p><div class="mt-2 inline-block bg-white/95 border-2 border-white text-[#4C1D95] text-xs font-bold px-3 py-1.5 rounded-full shadow">⏰ 平日及週末 7:30pm 後統一回覆</div><div class="mt-2 inline-block bg-white/95 border-2 border-white text-[#4C1D95] text-xs font-bold px-3 py-1.5 rounded-full shadow">💬 WhatsApp 解題每日只限 5 名，先報先得</div></div>
   <div class="card p-5 text-center space-y-3 rainbow-border relative">
@@ -182,7 +175,6 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
   <div class="card p-5 space-y-3 relative overflow-hidden"><span class="absolute top-3 right-3 bg-[#DDD6FE] purple-text text-[10px] font-black px-2 py-1 rounded-full">包老師 • 平均 $49.3 / 鐘</span><h2 class="purple-text font-display font-bold text-xl">遊戲 + 老師 3 鐘</h2><p class="text-card-gray text-xs">想有老師跟功課，揀呢個</p><div class="purple-text"><span class="text-4xl font-black">$148</span><span class="font-bold"> / 3 鐘</span></div><ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 遊戲 3 鐘，平均 $49.3 / 鐘</li><li>✅ 英文 / 中文 / 編程教學，支援 NCS</li><li>✅ <b>包 WhatsApp 解 3 題功課</b>，確認付款後先加數</li><li>⚠️ <b>3 題要喺 14 日內問完，過期作廢，每日最多問 1 題</b></li></ul><button onclick="choosePlan('pack3')" class="w-full vibrant-btn font-black py-3.5 rounded-2xl btn-full">買 $148 / 3 鐘 + 3 題</button><p class="text-[11px] text-card-gray text-center">3 題功課：英文 / 中文 / 編程 / 其他功課查詢（上門補習），每次只限 1 題<br><b>⚠️ 未確認付款，功課題數唔會增加</b></p></div>
   <div class="card p-5 space-y-3 relative overflow-hidden"><span class="absolute top-3 right-3 vibrant-btn text-[10px] font-black px-2 py-1 rounded-full">7 天衝刺</span><h2 class="purple-text font-display font-bold text-xl">👑 7 天衝刺營</h2><p class="text-card-gray text-xs">唔係淨係玩 Game，有老師跟足 7 日</p><div class="purple-text"><span class="text-4xl font-black">$350</span><span class="font-bold"> / 7 天</span><span class="text-card-gray text-xs ml-1">每日 $50</span></div><ul class="text-left text-card-gray text-xs space-y-1.5"><li>✅ 15 款遊戲全開</li><li>✅ <b>每日 WhatsApp 解 1 題功課</b>，連續 7 日 = 總共 7 題，確認付款後先加數</li><li>✅ 英文 / 中文 / 編程教學 / 其他功課查詢（上門補習），支援 NCS</li><li>⚠️ <b>今日唔問，今日嗰題就冇咗</b></li></ul><button onclick="choosePlan('camp7')" class="w-full vibrant-btn font-black py-3.5 rounded-2xl btn-full">報名 7 天衝刺營 $350</button><p class="text-[11px] text-card-gray text-center">適合：想 7 日內見到進步嘅家長<br><b>⚠️ 未確認付款，功課題數唔會增加</b></p></div>
 </section>
-
 <section id="tab-profile" class="tab-section hidden animate-view space-y-4">
   <div class="flex justify-between items-center"><button onclick="switchTab('home')" class="text-[#7C3AED] font-black text-2xl px-2">←</button><h1 class="vibrant-hero font-display font-bold text-3xl">簡介</h1><span class="w-9"></span></div>
   <div class="card p-5 space-y-4">
@@ -223,7 +215,6 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
 </section>
 <div class="h-6"></div>
 </main>
-
 <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[94%] max-w-md z-40 nav-float rounded-3xl px-1 py-1.5"><div class="grid grid-cols-5 gap-0.5">
 <button data-tab="home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-deep-gold font-bold"><span>🏠</span><span class="text-[12px]">首頁</span></button>
 <button data-tab="games" onclick="switchTab('games')" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-card-gray font-bold"><span>🎮</span><span class="text-[12px]">遊戲</span></button>
@@ -231,7 +222,6 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
 <button data-tab="pricing" onclick="switchTab('pricing')" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-card-gray font-bold"><span>👑</span><span class="text-[12px]">付款</span></button>
 <button data-tab="profile" onclick="switchTab('profile')" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-card-gray font-bold"><span>👤</span><span class="text-[12px]">簡介</span></button>
 </div></nav>
-
 <div id="game-modal" class="fixed inset-0 z-[115] hidden items-center justify-center bg-black/70 p-4">
   <div class="card max-w-sm w-full p-6 text-center space-y-3.5 animate-view !overflow-visible">
     <div id="modal-game-icon" class="w-20 h-20 mx-auto rounded-2xl bg-[#EDE9FE] border-2 border-[#DDD6FE] flex items-center justify-center overflow-hidden text-4xl">🐻</div>
@@ -244,11 +234,9 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
     </div>
   </div>
 </div>
-
 <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[110] hidden bg-white text-[#4C1D95] border-2 border-[#8B5CF6] font-extrabold text-xs px-4 py-2.5 rounded-full shadow-2xl max-w-[90vw] text-center"></div>
-
 <script>
-var BACKEND_URL = 'https://script.google.com/macros/s/AKfycbwcADoaKD3FUtqpz_TzFDt0GQWSczMxpNjkQXLvY99qzIG6AbLCwaQmt85Q9rrZMR4eqQ/execc';
+var BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyoCHXx9ZSlozfCopwcxEY-v9-86c4ipmp_fzCYkyA6SDSRHNerxUMgpAhSwwE9P5mijw/exec';
 var SHARE_URL = 'https://mayng0702.github.io/littlemochiiii';
 var WHATSAPP_NUMBER = '85293638593';
 var RULES = { baseGame: 50, baseShare: 150, vip: 2, standard: 1, dailyShare: 20 };
@@ -264,15 +252,31 @@ function getTryLeftMin() { return Math.ceil(getTryLeftSec() / 60); }
 function isTrySessionActive() { return getTryEnd() > Date.now(); }
 function isTryUsedUp() { return getTryUsed() >= TRY_MAX_USES; }
 function startTrySession() { if (isTryUsedUp()) return false; var used = getTryUsed() + 1; localStorage.setItem(TRY_USED_KEY, String(used)); localStorage.setItem(TRY_END_KEY, String(Date.now() + TRY_ONE_HOUR)); return used; }
-/* ===== 新：Email + 舊碼，統一經 BACKEND_URL ===== */
-async function callBackend(params){
-  var url = BACKEND_URL + '?' + new URLSearchParams(params).toString();
-  var res = await fetch(url); return await res.json();
+/* ===== callBackend - JSONP 修正版，唔用 fetch，唔會再 CORS 寄唔到 ===== */
+function callBackend(params){
+  return new Promise(function(resolve){
+    var cb = "mochi_cb_" + Date.now() + "_" + Math.floor(Math.random()*1000);
+    var done = false;
+    function finish(data){
+      if(done) return; done = true;
+      try{ delete window[cb]; }catch(e){}
+      var s = document.getElementById("mochi-jsonp");
+      if(s) s.remove();
+      resolve(data);
+    }
+    window[cb] = function(data){ finish(data); };
+    var q = new URLSearchParams(params).toString();
+    var s = document.createElement("script");
+    s.id = "mochi-jsonp";
+    s.src = BACKEND_URL + "?" + q + "&callback=" + cb;
+    s.onerror = function(){ finish({ ok:false, result:"網絡有問題，請再試一次", msg:"網絡有問題，請再試一次" }); };
+    document.body.appendChild(s);
+    setTimeout(function(){ finish({ ok:false, result:"網絡太慢，請再試一次", msg:"網絡太慢，請再試一次" }); }, 15000);
+  });
 }
 async function verifyCodeWithBackend(code) {
   try {
     var data = await callBackend({ code: code, phone: state.name || '' });
-    // 兼容舊回傳：ok / msg / plan
     if (typeof data.ok !== 'undefined') return data;
     return { ok: data.result && data.result.indexOf('OK')===0, msg: data.result, plan: data.plan };
   } catch(e) { return { ok: false, msg: '網絡有問題，請再試一次' }; }
