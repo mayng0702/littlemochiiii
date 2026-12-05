@@ -268,7 +268,6 @@ function callBackend(params){
       function finish(data){ if(done) return; done = true; cleanup(); resolve(data); }
       window[cb] = function(data){ finish(data); };
       var q = new URLSearchParams(params).toString();
-      console.log('👉 Html 傳緊去 App Script：', BACKEND_URL + "?" + q);
       var s = document.createElement("script"); s.id = "mochi-jsonp-" + cb; s.src = BACKEND_URL + "?" + q + "&callback=" + cb + "&_=" + Date.now();
       s.onerror = function(){ finish({ ok:false, result:SERVER_ERR, msg:SERVER_ERR }); };
       document.body.appendChild(s);
@@ -294,15 +293,14 @@ function getCurrentEmail(){
   return '';
 }
 function syncEmailInputs(email){ ['home-email-input','pricing-email-input','games-email-input'].forEach(function(id){ var el=document.getElementById(id); if(el && !el.value) el.value = email; }); }
-/* ★ 揀 Plan + 入 Email → 記底 action + 自動 Gen 碼 + 寫入 Sheet */
 async function showPendingForPlan(plan, email){
   var pid = payPlanToId(plan); var pl = getPlan(pid);
   state.plan = pid; state.pendingPlan = pid; state.pendingHomework = pl.homework || 0;
   localStorage.setItem('chosen_plan', pid); saveAll(); renderAll();
   var box = document.getElementById('pending-box'); if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
-  var msg = 'Hi! 我想買：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已登記，麻煩話我知點付 (FPS / PayMe)，付款後我會截圖俾你哋，麻煩確認後俾我 PAY 碼。\n\n回覆時間：' + REPLY_TIME;
+  var msg = 'Hi! 我想登記：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已登記，驗證碼會寄去我 Email，我收到後會返去網站輸入 Email + 驗證碼開 game。\n\n回覆時間：' + REPLY_TIME;
   window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
-  showToast('登記緊 ' + payPlanLabel(plan) + '，正喺 Sheet 生成確認碼...');
+  showToast('登記緊 ' + payPlanLabel(plan) + '，正喺 Sheet 生成驗證碼 + 寄 Email...');
   try{
     var d = await callBackend({ action:'createPayOrder', email: email || '', plan: plan });
     var resText = d.result || d.msg || '';
@@ -312,9 +310,9 @@ async function showPendingForPlan(plan, email){
     if(newCode){
       localStorage.setItem('last_pay_code_' + plan, newCode);
       var txt = document.getElementById('pending-text');
-      if(txt) txt.textContent = '你已登記：' + payPlanLabel(plan) + '，Email：' + (email || '') + '。驗證碼已自動生成：' + newCode + '，已寫入 Sheet。';
-      var st = document.getElementById('pending-status'); if(st) st.textContent = '狀態：待付款確認 • 驗證碼：' + newCode;
-      showToast('已登記，驗證碼已生成：' + newCode);
+      if(txt) txt.textContent = '你已登記：' + payPlanLabel(plan) + '，Email：' + (email || '') + '。驗證碼已自動生成：' + newCode + '，已寫入 Sheet + 已寄去你 Email，10 分鐘內有效。';
+      var st = document.getElementById('pending-status'); if(st) st.textContent = '狀態：已寄 Email • 驗證碼：' + newCode + ' • 有效時間：10 分鐘';
+      showToast('✅ 已寄 Email！驗證碼：' + newCode);
     } else { showToast(resText || '伺服器連唔到'); }
   }catch(e){ showToast('伺服器連唔到'); }
 }
@@ -327,31 +325,15 @@ function askPayViaWhatsApp(){
 }
 function onEmailPlanChange(){
   var plan = document.getElementById('email-plan').value; var hint = document.getElementById('email-plan-hint'); var btn = document.getElementById('home-send-email-btn');
-  if(plan === 'TRY'){ if(hint) hint.textContent = 'TRY-XXXX = 免費試玩 1 小時'; if(btn) btn.textContent = '寄驗證碼去 Email'; }
+  if(plan === 'TRY'){ if(hint) hint.textContent = 'TRY-XXXX = 免費試玩 1 小時，禁下面掣會自動生成驗證碼 + 寫入 Sheet + 寄 Email，10 分鐘內有效。'; if(btn) btn.textContent = '寄驗證碼去 Email'; }
   else { if(hint) hint.textContent = plan + '-XXXX = 付費版，例如 ' + plan + '-A1B2'; if(btn) btn.textContent = '登記 ' + plan + '，去待付款確認'; }
 }
-/* ★ 揀 Plan + 入 Email → 傳 action + plan + email，後端自動記底 + Gen 碼 + 寫入 Sheet */
 async function sendEmailCodeFromSite(where){
   var email = where==='games' ? document.getElementById('games-email-input').value.trim().toLowerCase() : document.getElementById('home-email-input').value.trim().toLowerCase();
   var plan = where==='games' ? 'TRY' : document.getElementById('email-plan').value;
   if(!email.includes('@') || !email.includes('.')){ showToast('請輸入正確 Email，留意係 gmail 唔係 gamil'); return; }
   syncEmailInputs(email);
-  // ★ TRY 同 PAY 都經 createPayOrder，後端會按 plan Gen TRY-XXXX / PAY58-XXXX 並寫入 Sheet
-  if(plan === 'TRY'){
-    showToast('寄緊碼去 '+email+'，正喺 Sheet 生成 TRY-XXXX...');
-    try{
-      var d = await callBackend({ action:'createPayOrder', email: email, plan: 'TRY' });
-      var resText = d.result || d.msg || '';
-      var code = '';
-      if(resText.indexOf('OK:')===0) code = resText.split(':')[1];
-      else if(resText.indexOf('EXISTS:')===0) code = resText.split(':')[1];
-      if(code){
-        document.getElementById(where==='games' ? 'games-email-code' : 'home-email-code').value = code;
-        showToast('✅ 已生成：' + code + '，已寫入 Sheet，請直接禁確認解鎖');
-      } else showToast(resText || '伺服器連唔到');
-    }catch(e){ showToast('伺服器連唔到'); }
-    return;
-  }
+  if(plan === 'TRY'){ showPendingForPlan('TRY', email); return; }
   showPendingForPlan(plan, email);
 }
 async function checkEmailCodeFromSite(where){
@@ -359,16 +341,13 @@ async function checkEmailCodeFromSite(where){
   var code = where==='games' ? document.getElementById('games-email-code').value.trim() : document.getElementById('home-email-code').value.trim();
   var plan = where==='games' ? 'TRY' : document.getElementById('email-plan').value;
   if(!email || !code){ showToast('請輸入 Email + 驗證碼，例如 TRY-XXXX'); return; }
-  if(plan !== 'TRY' && code.indexOf('TRY')!==0 && code.indexOf('PAY')!==0){ showToast('驗證碼格式唔啱，應係 TRY-XXXX / PAY58-XXXX'); return; }
   showToast('驗證緊驗證碼，請稍候...');
   try{
     var d = await callBackend({ action:'checkOldCode', code: code, email: email });
     if(d.ok || (d.result && d.result.indexOf('OK')===0)){
-      if(plan === 'TRY' || (d.plan === 'TRY')){
+      if((d.plan === 'TRY') || plan === 'TRY'){
         var used = startTrySession(); saveAll(); renderAll(); updateTryUI(); showToast('確認成功！第 '+used+' / 3 次，15 款已解鎖 1 小時！'); switchTab('games');
-      } else {
-        return activatePaidPlan(d.plan || plan);
-      }
+      } else { return activatePaidPlan(d.plan || plan); }
     } else showToast(d.result || d.msg || SERVER_ERR);
   }catch(e){ showToast(SERVER_ERR); }
 }
