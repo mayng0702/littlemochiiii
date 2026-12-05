@@ -112,6 +112,7 @@ input:disabled{background:#F3F4F6 !important;color:#9CA3AF !important}
     <input id="payment-code" placeholder="輸入確認碼 例如 PAY148-XXXX" class="input-full p-3 rounded-xl border-2 border-[#F59E0B] text-sm outline-none uppercase text-center font-black">
     <button onclick="confirmPayment()" class="w-full bg-[#F59E0B] text-white font-black text-sm py-3.5 rounded-xl btn-full">✅ 已付款，輸入 PAY 碼確認 → Gen FINAL 碼</button>
     <button onclick="askPayViaWhatsApp()" class="w-full bg-white border-2 border-[#F59E0B] text-[#92400E] font-black text-sm py-3 rounded-xl btn-full">💬 WhatsApp 問點付款</button>
+    <button onclick="testCallCreatePayOrder()" class="w-full bg-black text-white font-black text-sm py-3 rounded-xl btn-full">🧪製作驗證碼</button>
     <p id="pending-status" class="text-[11px] text-card-gray text-center"></p>
   </div>
   <div class="card p-4 flex justify-between items-center gap-3"><div><h3 class="purple-text font-display font-bold">🌈 分享好友賺積分</h3><p class="text-card-gray text-xs mt-0.5">介紹朋友試玩，儲分換問功課！</p></div><button onclick="shareToFriends()" class="vibrant-btn font-black text-xs px-3 py-2.5 rounded-xl shrink-0">分享 +<span class="share-pts">300</span></button></div>
@@ -293,19 +294,27 @@ function getCurrentEmail(){
   return '';
 }
 function syncEmailInputs(email){ ['home-email-input','pricing-email-input','games-email-input'].forEach(function(id){ var el=document.getElementById(id); if(el && !el.value) el.value = email; }); }
-/* ★ 同時 Load：即刻開 WhatsApp + 同時叫後端 Gen 碼，唔好等 */
+/* ★ Fix：Html 無 call 到 createPayOrder - 加 Log + 強制即刻 Call */
 async function showPendingForPlan(plan, email){
+  console.log('👉 showPendingForPlan 行到，plan =', plan, 'email =', email);
+  alert('準備 Call 後端 createPayOrder\nPlan: ' + plan + '\nEmail: ' + email + '\nBACKEND_URL: ' + BACKEND_URL);
+
   var pid = payPlanToId(plan); var pl = getPlan(pid);
   state.plan = pid; state.pendingPlan = pid; state.pendingHomework = pl.homework || 0;
   localStorage.setItem('chosen_plan', pid); saveAll(); renderAll();
   var box = document.getElementById('pending-box'); if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
-  // 1. 即刻開 WhatsApp，唔等 Sheet
+
+  // 1. 即刻開 WhatsApp
   var msg = 'Hi! 我想買：' + payPlanLabel(plan) + '\nEmail：' + (email || '') + '\n小朋友名：' + (state.name || '') + '\n我已登記，麻煩話我知點付 (FPS / PayMe)，付款後我會截圖俾你哋，麻煩確認後俾我 PAY 碼。\n\n回覆時間：' + REPLY_TIME;
   window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
-  // 2. 同時喺背後叫後端 Gen 碼
+
+  // 2. 即刻 Call 後端，唔好等
   showToast('登記緊 ' + payPlanLabel(plan) + '，正喺 Sheet 生成確認碼...');
+  console.log('👉 準備 Call createPayOrder，URL =', BACKEND_URL + '?action=createPayOrder&email=' + (email || '') + '&plan=' + plan);
   try{
     var d = await callBackend({ action:'createPayOrder', email: email || '', plan: plan });
+    console.log('✅ 後端回覆：', d);
+    alert('後端已回覆：' + JSON.stringify(d));
     var resText = d.result || d.msg || '';
     var newCode = '';
     if(resText.indexOf('OK:')===0) newCode = resText.split(':')[1];
@@ -316,8 +325,25 @@ async function showPendingForPlan(plan, email){
       if(txt) txt.textContent = '你已登記：' + payPlanLabel(plan) + '，Email：' + (email || '') + '。系統已喺 Sheet「待付款訂單」自動加咗你嘅 Email + 新 Code，狀態係「待確認」。';
       var st = document.getElementById('pending-status'); if(st) st.textContent = '狀態：待付款確認 • Sheet 已自動加咗 Email • 確認碼已生成';
       showToast('已登記，Sheet 已生成確認碼，請去 WhatsApp 付款');
-    } else { showToast(resText || '伺服器連唔到'); }
-  }catch(e){ showToast('伺服器連唔到'); }
+    } else {
+      showToast(resText || '伺服器連唔到');
+      alert('Gen 碼失敗，後端回覆：' + resText );
+    }
+  }catch(e){
+    console.log('❌ Call 後端出錯：', e);
+    alert('Call 後端出錯：' + e.message);
+    showToast('伺服器連唔到');
+  }
+}
+
+/* ★ 強制 Test 掣，唔經任何其他 function，直接 Call createPayOrder */
+async function testCallCreatePayOrder(){
+  var email = getCurrentEmail();
+  if(!email){ email = prompt('輸入 Email 嚟 Test createPayOrder：', ''); if(!email) return; }
+  alert('即刻直接 Call createPayOrder\nEmail: ' + email + '\nPlan: PAY148');
+  var d = await callBackend({ action:'createPayOrder', email: email, plan: 'PAY148' });
+  alert('後端回覆：' + JSON.stringify(d));
+  console.log('Test createPayOrder 回覆：', d);
 }
 function askPayViaWhatsApp(){
   var plan = document.getElementById('email-plan') ? document.getElementById('email-plan').value : 'PAY58';
